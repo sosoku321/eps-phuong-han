@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 5: 날짜와 요일 — EPS-TOPIK Quyển 1</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <!-- Overlay thông báo khi học viên được gọi trả lời -->
+  <div id="student-call-overlay" class="call-overlay hidden" role="alertdialog" aria-modal="true">
+    <div class="call-overlay-card">
+      <div class="call-emoji">🎉</div>
+      <h2>ĐẾN LƯỢT BẠN TRẢ LỜI!</h2>
+      <p id="call-overlay-device" class="call-device-tag">Máy #01</p>
+      <button id="btn-dismiss-call" class="btn btn-large btn-dark" type="button">Đã hiểu (Đóng thông báo)</button>
+    </div>
+  </div>
+
+  <!-- Modal hiển thị mã QR cho giáo viên -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-backdrop" id="qr-modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="qr-modal-title">📱 Quét mã QR để vào bài trên điện thoại</h2>
+        <button id="btn-close-qr" class="btn-icon" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <div class="qr-canvas-wrap">
+          <canvas id="qr-canvas" width="260" height="260"></canvas>
+        </div>
+        <p id="qr-url-preview" class="qr-url-text"></p>
+
+        <div id="file-url-config" class="file-url-config hidden">
+          <label for="input-online-url">
+            <strong>Bạn đang mở file trực tiếp (file://):</strong> Hãy dán link GitHub Pages (hoặc link web online) vào đây để mã QR hoạt động trên điện thoại học viên:
+          </label>
+          <div class="url-input-row">
+            <input id="input-online-url" type="url" placeholder="https://ten-cua-ban.github.io/bai_5/" />
+            <button id="btn-save-url" class="btn btn-primary" type="button">Lưu link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thanh tiêu đề trên cùng -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="badge-book">EPS-TOPIK 1</span>
+      <h1 class="app-title">Bài 5: <span class="kr">날짜와 요일</span> <span class="sub-title">(Ngày và Thứ)</span></h1>
+    </div>
+
+    <div class="topbar-right">
+      <span id="student-device-badge" class="device-badge hidden">Máy #01</span>
+      <span id="mqtt-status-badge" class="status-badge status-connecting">Đang kết nối...</span>
+
+      <button id="btn-open-qr" class="btn btn-outline teacher-only" type="button">📱 Mã QR Lớp</button>
+      <button id="btn-toggle-mode" class="btn btn-outline" type="button">📱 Chế độ Học viên</button>
+
+      <div class="font-controls" aria-label="Điều chỉnh cỡ chữ">
+        <button id="btn-font-dec" class="btn btn-font" type="button" title="Giảm cỡ chữ">A-</button>
+        <button id="btn-font-inc" class="btn btn-font" type="button" title="Tăng cỡ chữ">A+</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bảng điều khiển Quay số gọi trả lời (Chỉ hiện ở chế độ TV Giáo viên) -->
+  <section id="teacher-panel" class="teacher-panel teacher-only">
+    <div class="teacher-panel-inner">
+      <div class="roulette-info">
+        <div class="roulette-title">
+          <strong>🎲 Quay số gọi trả lời</strong>
+          <span id="online-count-label" class="online-count">0 máy đang online</span>
+        </div>
+        <div id="online-devices-list" class="online-devices-list">
+          <span class="muted-text">Chờ học viên quét mã QR vào lớp...</span>
+        </div>
+      </div>
+
+      <div class="roulette-actions">
+        <div id="roulette-result" class="roulette-result">Sẵn sàng</div>
+        <button id="btn-spin-roulette" class="btn btn-accent btn-large" type="button">🎲 Quay số gọi trả lời</button>
+      </div>
+    </div>
+    <div class="shortcut-hint">
+      Phím tắt TV: <kbd>Space</kbd> Phát audio / Lật đáp án &nbsp;|&nbsp; <kbd>←</kbd> <kbd>→</kbd> Chuyển câu trước / sau
+    </div>
+  </section>
+
+  <!-- Thanh 5 Tab chức năng -->
+  <nav class="tab-nav" aria-label="Các phần học">
+    <button class="tab-btn active" data-tab="listening" type="button">1. Nghe Ngày &amp; Tháng</button>
+    <button class="tab-btn" data-tab="particles" type="button">2. Bẫy Tiểu Từ '에'</button>
+    <button class="tab-btn" data-tab="past" type="button">3. Quá Khứ '-았/었-'</button>
+    <button class="tab-btn" data-tab="reading" type="button">4. Thi Thử Đọc Hiểu</button>
+    <button class="tab-btn" data-tab="summary" type="button">5. Tổng Hợp &amp; PDF</button>
+  </nav>
+
+  <!-- Nội dung chính -->
+  <main id="app-main" class="app-main"></main>
+
+  <script src="./src/data.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>

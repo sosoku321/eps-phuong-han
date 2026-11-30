@@ -954,7 +954,7 @@
               }
             </div>
             <button class="btn btn-primary btn-large" type="button" data-action="play-audio-stop" data-src="${item.audio}">
-              🔊 Nghe phát âm (${item.base} → ${item.past})
+              ${st.flipped ? `🔊 Nghe phát âm (${item.base} → ${item.past})` : "🔊 Nghe phát âm"}
             </button>
           </div>
 

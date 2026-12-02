@@ -1,0 +1,9 @@
+_tai_lieu_goc/
+*.zip
+__pycache__/
+*.pyc
+*.pyo
+*.raw.mp3
+*.tmp
+.DS_Store
+Thumbs.db

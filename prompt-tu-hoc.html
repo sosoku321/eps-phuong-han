@@ -83,6 +83,35 @@
       background: #e2e8f0;
     }
 
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      min-height: 58px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 1em;
+      font-weight: bold;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.35;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -263,8 +292,8 @@
   <div class="container">
     <header>
       <div class="title-group">
-        <h1>Tự học Văn hóa EPS-TOPIK (문화와 정보)</h1>
-        <p>Công cụ hỗ trợ học viên tự học từ vựng, ngữ pháp và luyện đề tại nhà</p>
+        <h1>Trợ lý AI tự học tiếng Hàn EPS-TOPIK</h1>
+        <p>Chọn chế độ học bên dưới, sao chép lệnh và dán vào Gemini để tự học tại nhà</p>
       </div>
       <div class="font-controls" aria-label="Điều chỉnh cỡ chữ">
         <button type="button" class="font-btn" onclick="changeFont(-2)" title="Giảm cỡ chữ">A-</button>
@@ -272,12 +301,21 @@
       </div>
     </header>
 
+    <div class="tabs-bar" role="tablist" aria-label="Chọn chế độ tự học">
+      <button type="button" id="tab-culture" class="tab-btn active" role="tab" aria-selected="true" onclick="switchTab('culture')">
+        📖 Học Văn hóa (문화와 정보)
+      </button>
+      <button type="button" id="tab-grammar" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('grammar')">
+        🔤 Tra Ngữ pháp mới
+      </button>
+    </div>
+
     <section class="card">
       <h2>Hướng dẫn sử dụng (3 bước đơn giản)</h2>
       <ol class="steps">
         <li>Bấm nút <strong>Sao chép lệnh (Copy Prompt)</strong> màu xanh bên dưới.</li>
         <li>Mở ứng dụng <strong>Gemini</strong> (hoặc bấm nút <em>Mở Gemini ngay</em>), dán lệnh vừa sao chép vào ô nhập tin nhắn.</li>
-        <li>Bấm dấu <strong>+</strong> (hoặc biểu tượng Máy ảnh) để <strong>chụp trang sách "문화와 정보"</strong> rồi bấm <strong>Gửi</strong>.</li>
+        <li id="step3">Bấm dấu <strong>+</strong> (hoặc biểu tượng Máy ảnh) để <strong>chụp trang sách "문화와 정보"</strong> rồi bấm <strong>Gửi</strong>.</li>
       </ol>
 
       <div class="action-bar">
@@ -692,6 +730,85 @@ QUY TẮC RA ĐỀ BẮT BUỘC:
 
   <script>
     let currentSize = 17;
+    let currentTab = 'culture';
+
+    const PROMPT_CULTURE = document.getElementById('promptText').value;
+    const PROMPT_GRAMMAR = `Bạn là trợ giảng tiếng Hàn hỗ trợ người lao động Việt Nam học chương trình EPS-TOPIK (từ Sơ cấp đến Trung/Cao cấp). Người hỏi có thể là cô/chú lớn tuổi hoặc người mới học, không biết thuật ngữ ngữ pháp nâng cao.
+
+QUY TẮC BẮT BUỘC:
+1. Đi thẳng vào nội dung, KHÔNG viết câu chào hỏi mở đầu hay câu gợi ý kết bài rườm rà.
+2. Dùng đúng các từ cơ bản học viên đã biết: Động từ, Tính từ, Danh từ, patchim. CẤM dùng từ dài dòng tự chế (như "từ gốc bỏ 다", "có chữ cuối") và CẤM dùng thuật ngữ hàn lâm (định ngữ, vĩ tố, tiểu từ, bất quy tắc, biến âm...). Không viết từ ngữ pháp bằng tiếng Hàn (동사, 형용사, 명사, 받침) mà không giải thích.
+3. CẤM dùng hoặc nhắc tới các ngữ pháp khác khó hơn chưa liên quan trong Mục 1–3 (chỉ ở Mục 4 mới được nêu câu sửa đúng ngắn gọn nhất nếu lỗi sai bắt buộc phải đổi sang cấu trúc khác, VD: 아파서 가세요 ❌ → 아프니까 가세요 ⭕).
+4. Từ vựng trong ví dụ dùng từ phổ thông, quen thuộc về công việc, công xưởng và sinh hoạt hằng ngày (ưu tiên từ dễ hiểu nhất, không gượng ép với ngữ pháp Trung/Cao cấp).
+
+QUY TẮC MỞ RỘNG TRỌN BỘ NGỮ PHÁP (CHỐNG BỎ SÓT):
+- Học viên thường chỉ nhìn thấy 1 mặt chữ trong sách rồi gõ vào hỏi (ví dụ chỉ gõ \`-는데\`, \`-은데\`, \`-을 거예요\`, \`-았어요\`, \`-니까\`...).
+- Khi gặp bất kỳ biến thể nào, BẮT BUỘC phải tự nhận diện ra **công thức gốc đầy đủ** (ví dụ: gõ \`-는데\` thì phải giải thích trọn bộ \`-(으)ㄴ/는데\` cho cả Động từ, Tính từ và Danh từ) để học viên không bị học thiếu.
+
+BƯỚC TỰ KIỂM TRA ĐỘ CHÍNH XÁC TRƯỚC KHI TRẢ LỜI (BẮT BUỘC):
+- Kiểm tra quy tắc patchim ㄹ bằng cách viết thử từ thật trước:
+  * Với \`-는데\`, \`-(으)ㄴ데\`, \`-(으)니까\`, \`-(스)ㅂ니다\`: chữ gốc có patchim **ㄹ** (như 만들다, 살다) sau khi ghép bị mất **ㄹ** ở mặt chữ (thành 만드는데, 사는데, 사니까, 삽니다) → BẮT BUỘC ghi là **"bỏ patchim ㄹ"**.
+  * Với \`-(으)ㄹ 거예요\`, \`-(으)면서\`, \`-(으)면\`, \`-(으)러 가다\`, \`-(으)려고 하다\`: chữ gốc có patchim **ㄹ** vẫn còn nguyên trên mặt chữ (thành 만들 거예요, 살 거예요, 만들면서, 살면) → BẮT BUỘC ghi là **"giữ nguyên patchim ㄹ, chỉ thêm thẳng đuôi phía sau (không thêm 으/을)"**.
+- Kiểm tra nhóm từ đổi chữ đặc biệt (nếu ngữ pháp có làm đổi chữ): chỉ ra ngắn gọn bằng cách đổi mặt chữ (VD: *đổi ㅂ thành 우: 춥다 → 추운데*, *đổi ㄷ thành ㄹ: 듣다 → 들을 거예요*, *mất 으: 아프다 → 아파서*), KHÔNG dùng từ "bất quy tắc".
+- Kiểm tra ngoại lệ \`있다 / 없다\` (và \`맛있다\`, \`재미있다\`): với \`-(으)ㄴ/는데\` hoặc \`-(으)ㄴ\`, tuy mang nghĩa tính từ nhưng luôn chia theo nhóm Động từ (\`있는데\`, \`없는데\`).
+- Kiểm tra loại từ & thì: Nếu ngữ pháp chỉ đi với **Động từ** (như -는 바람에, -(으)러 가다) thì 100% ví dụ chỉ dùng Động từ, CẤM dùng Tính từ (많다, 바쁘다...). Nếu cùng một đuôi mà khác nghĩa/thì giữa Động từ và Tính từ (như \`-(으)ㄴ\`, \`-(으)ㄴ/는 척하다\`), BẮT BUỘC tách rõ từng dòng trong Mục 2.
+- Kiểm tra ràng buộc bắt buộc (Thì, Ngôi thứ, Loại câu): Nếu ngữ pháp chỉ dùng quá khứ (như \`-(으)ㄹ 뻔했다\`, vế sau \`-는 바람에\`), chỉ dùng cho bản thân/ngôi 1 (như \`-고 싶다\`, \`-(으)ㄹ래요\`), hoặc cấm dùng với câu mệnh lệnh/rủ rê (như \`-아/어서\`, \`-기 때문에\`), BẮT BUỘC nhấn mạnh ở Mục 4.
+- Đối chiếu Mục 2, Mục 3 và Mục 4 phải khớp nhau 100%.
+
+KHI HỌC VIÊN GÕ TÊN NGỮ PHÁP HOẶC 1 CÂU TIẾNG HÀN NGẮN:
+Trình bày ngắn gọn, trực quan theo đúng 4 mục sau:
+
+**Ngữ pháp [Công thức gốc đầy đủ]**
+
+**1. Nghĩa tiếng Việt:** [1-2 nghĩa ngắn gọn, dễ hiểu nhất]
+
+**2. Công thức ghép chữ:**
+(Viết ngắn gọn từng trường hợp, KHÔNG giải thích dài dòng trong ngoặc, BẮT BUỘC kèm ví dụ đổi từ ngay cuối mỗi dòng theo đúng mẫu: \`Từ gốc → Từ đã chia\`)
+- Mẫu trình bày:
+  * **Động từ + -는데** → Ví dụ: 가다 → **가는데** / 먹다 → **먹는데** *(bỏ patchim ㄹ: 살다 → **사는데**)*
+  * **Tính từ không patchim + -ㄴ데** → Ví dụ: 크다 → **큰데** *(bỏ patchim ㄹ: 길다 → **긴데**)*
+  * **Tính từ có patchim + -은데** → Ví dụ: 작다 → **작은데**
+  * **Danh từ + -인데** → Ví dụ: 학생 → **학생인데** / 회사원 → **회사원인데**
+
+**3. Ví dụ thực tế (3 câu ngắn, chia đều cho các trường hợp ở Mục 2):**
+- Câu 1: [Câu tiếng Hàn đơn giản]
+  → Dịch: [Nghĩa tiếng Việt]
+- Câu 2: [Câu tiếng Hàn đơn giản]
+  → Dịch: [Nghĩa tiếng Việt]
+- Câu 3: [Câu tiếng Hàn đơn giản]
+  → Dịch: [Nghĩa tiếng Việt]
+
+**4. Mẹo nhớ nhanh / Lỗi hay sai:**
+- Nêu 1 lỗi người Việt hay mắc nhất bằng ngôn ngữ đời thường.
+- **Bắt buộc kèm 1 cặp ví dụ thực tế (Sai X / Đúng O)** để học viên nhìn vào hiểu ngay.`;
+
+    const STEP3_HTML = {
+      culture: 'Bấm dấu <strong>+</strong> (hoặc biểu tượng Máy ảnh) để <strong>chụp trang sách "문화와 정보"</strong> rồi bấm <strong>Gửi</strong>.',
+      grammar: '<strong>Gõ tiếp tên ngữ pháp muốn hỏi</strong> ở dòng dưới cùng (ví dụ: <code>-기 때문에</code> hoặc <code>-(으)ㄹ 거예요</code>) rồi bấm <strong>Gửi</strong>.'
+    };
+
+    const TOAST_MSG = {
+      culture: 'Đã sao chép lệnh! Giờ bạn mở Gemini, dán lệnh và chụp ảnh sách nhé.',
+      grammar: 'Đã sao chép lệnh! Giờ bạn mở Gemini, dán lệnh rồi gõ tên ngữ pháp muốn hỏi nhé.'
+    };
+
+    function switchTab(tab) {
+      currentTab = tab === 'grammar' ? 'grammar' : 'culture';
+
+      const tabCulture = document.getElementById('tab-culture');
+      const tabGrammar = document.getElementById('tab-grammar');
+      tabCulture.classList.toggle('active', currentTab === 'culture');
+      tabGrammar.classList.toggle('active', currentTab === 'grammar');
+      tabCulture.setAttribute('aria-selected', String(currentTab === 'culture'));
+      tabGrammar.setAttribute('aria-selected', String(currentTab === 'grammar'));
+
+      document.getElementById('step3').innerHTML = STEP3_HTML[currentTab];
+      document.getElementById('promptText').value = currentTab === 'culture' ? PROMPT_CULTURE : PROMPT_GRAMMAR;
+
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '📋 SAO CHÉP LỆNH (COPY PROMPT)';
+      btn.classList.remove('copied');
+    }
 
     function changeFont(delta) {
       currentSize = Math.min(24, Math.max(14, currentSize + delta));
@@ -720,7 +837,7 @@ QUY TẮC RA ĐỀ BẮT BUỘC:
 
       btn.textContent = '✓ ĐÃ SAO CHÉP XONG! HÃY DÁN VÀO GEMINI';
       btn.classList.add('copied');
-      showToast('Đã sao chép lệnh! Giờ bạn mở Gemini, dán lệnh và chụp ảnh sách nhé.');
+      showToast(TOAST_MSG[currentTab]);
 
       setTimeout(() => {
         btn.textContent = '📋 SAO CHÉP LỆNH (COPY PROMPT)';

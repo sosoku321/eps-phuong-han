@@ -881,11 +881,61 @@
 
     return `
       <div class="reading-prompt kr">${item.prompt}</div>
+      ${item.svgType ? renderReadingSvg(item.svgType) : ""}
       ${item.box ? `<div class="question-box kr">${item.box}</div>` : ""}
       ${item.passage ? `<div class="reading-passage kr">${item.passage}</div>` : ""}
       ${helperHtml}
       <div class="options-grid">${optsHtml}</div>
     `;
+  }
+
+  function renderReadingSvg(svgType) {
+    if (svgType === "gaming") {
+      return `
+        <div class="question-box" style="display:flex;justify-content:center;align-items:center;padding:1.1rem">
+          <svg width="210" height="160" viewBox="0 0 210 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình minh họa người đang chơi game trên máy tính">
+            <!-- Bàn máy tính -->
+            <rect x="20" y="112" width="170" height="12" rx="4" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+            <line x1="34" y1="124" x2="34" y2="150" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <line x1="176" y1="124" x2="176" y2="150" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <!-- Màn hình máy tính -->
+            <rect x="34" y="42" width="72" height="52" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="3"/>
+            <rect x="40" y="48" width="60" height="38" rx="3" fill="#38bdf8"/>
+            <polygon points="58,60 58,76 74,68" fill="#ffffff"/>
+            <rect x="64" y="94" width="12" height="18" fill="#475569"/>
+            <rect x="52" y="108" width="36" height="4" rx="2" fill="#334155"/>
+            <!-- Người ngồi chơi game -->
+            <circle cx="144" cy="48" r="16" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+            <path d="M122 112 V82 C122 71, 132 66, 144 66 C156 66, 166 71, 166 82 V112" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>
+            <!-- Tay cầm chuột / bàn phím -->
+            <path d="M124 84 L96 106" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <rect x="86" y="105" width="24" height="6" rx="3" fill="#475569"/>
+          </svg>
+        </div>
+      `;
+    }
+    if (svgType === "eating") {
+      return `
+        <div class="question-box" style="display:flex;justify-content:center;align-items:center;padding:1.1rem">
+          <svg width="210" height="160" viewBox="0 0 210 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình minh họa người đang ăn cơm">
+            <!-- Bàn ăn -->
+            <rect x="24" y="108" width="162" height="12" rx="4" fill="#d97706" stroke="#1e293b" stroke-width="3"/>
+            <line x1="38" y1="120" x2="38" y2="148" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <line x1="172" y1="120" x2="172" y2="148" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <!-- Người đang ăn -->
+            <circle cx="105" cy="42" r="16" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+            <path d="M81 108 V80 C81 68, 91 62, 105 62 C119 62, 129 68, 129 80 V108" fill="#10b981" stroke="#1e293b" stroke-width="3"/>
+            <!-- Bát cơm trên bàn -->
+            <path d="M74 96 H112 C112 106, 103 108, 93 108 C83 108, 74 106, 74 96 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+            <path d="M78 96 C78 88, 108 88, 108 96 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <!-- Đũa & Thìa -->
+            <line x1="126" y1="74" x2="108" y2="92" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="132" cy="100" r="8" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+          </svg>
+        </div>
+      `;
+    }
+    return "";
   }
 
   function renderTeacherQuiz(tabKey, cfg, st) {
@@ -1074,7 +1124,7 @@
 
           ${hasChosen ? `
             <div class="feedback-box ${isOk ? "ok" : "err"}">
-              <div><strong>${isOk ? "✅ Chính xác!" : "❌ Chưa đúng."}</strong> Đáp án: <span class="kr">${qItem.korean}</span> ${qItem.phonetic || ""}</div>
+              <div><strong>${isOk ? "✅ Chính xác!" : "❌ Chưa đúng."}</strong> Đáp án: <span class="kr">${qItem.korean}</span></div>
               <div style="margin-top:0.35rem" class="kr"><strong>Ví dụ:</strong> ${qItem.exampleKr}</div>
             </div>
           ` : ""}
@@ -1123,7 +1173,6 @@
             <div>
               ${st.flipped
                 ? `<div class="fc-word-main kr">${item.korean}</div>
-                   ${item.phonetic ? `<div class="fc-phonetic kr">${item.phonetic}</div>` : ""}
                    <div class="fc-meaning" style="margin-top:0.5rem">${item.meaning}</div>
                    ${item.exampleKr ? `
                      <div class="fc-example-box">
@@ -1186,7 +1235,7 @@
           </div>
 
           <div class="flashcard branch-${item.branchColor}" data-action="gr-flip">
-            <span class="branch-tag">${item.branchLabel}</span>
+            <span class="branch-tag">${st.flipped ? item.branchLabel : "Động từ nguyên thể"}</span>
             <div>
               ${st.flipped
                 ? `<div class="fc-word-pair kr">${item.statement} / ${item.question}</div>
@@ -1225,7 +1274,7 @@
     `).join("");
 
     const p2Rows = LESSON_DATA.vocab.map((x, idx) => `
-      <tr><td>${idx + 1}</td><td class="kr"><strong>${x.korean}</strong> ${x.phonetic || ""}</td><td>${x.meaning}</td><td>${x.groupLabel}</td></tr>
+      <tr><td>${idx + 1}</td><td class="kr"><strong>${x.korean}</strong></td><td>${x.meaning}</td><td>${x.groupLabel}</td></tr>
     `).join("");
 
     const p3Rows = LESSON_DATA.grammar.map((x, idx) => `
@@ -1266,7 +1315,7 @@
           <h3>Phần 2: Từ Vựng Sinh Hoạt &amp; Thi EPS (${LESSON_DATA.vocab.length} từ)</h3>
           <div class="table-wrap">
             <table class="ans-table">
-              <thead><tr><th>STT</th><th>Tiếng Hàn &amp; Phát âm</th><th>Nghĩa tiếng Việt</th><th>Nhóm</th></tr></thead>
+              <thead><tr><th>STT</th><th>Tiếng Hàn</th><th>Nghĩa tiếng Việt</th><th>Nhóm</th></tr></thead>
               <tbody>${p2Rows}</tbody>
             </table>
           </div>

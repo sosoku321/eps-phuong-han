@@ -144,7 +144,7 @@ const LESSON_DATA = {
         { hour: 8, minute: 0 }
       ],
       correctIndex: 3,
-      explanation: "여덟 시 [여덜씨] là 8 giờ → Đồng hồ ④."
+      explanation: "여덟 시 là 8 giờ → Đồng hồ ④."
     },
     {
       id: 9,
@@ -218,38 +218,38 @@ const LESSON_DATA = {
 
   // TAB 2: TỪ VỰNG SINH HOẠT & THI EPS (20 thẻ + câu ví dụ + đáp án nhiễu luyện tập)
   vocab: [
-    { id: "v01", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "thức dậy", korean: "일어나다", phonetic: "[이러나다]", exampleKr: "아침 6시에 일어납니다.", exampleVi: "Tôi thức dậy lúc 6 giờ sáng.", distractors: ["일하다", "출근하다", "산책하다"], audio: "./assets/audio/v01.mp3" },
-    { id: "v02", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "rửa (mặt, tay chân)", korean: "씻다", phonetic: "[씯따]", exampleKr: "일어난 후에 얼굴을 씻습니다.", exampleVi: "Sau khi dậy tôi rửa mặt.", distractors: ["이를 닦다", "샤워하다", "청소하다"], audio: "./assets/audio/v02.mp3" },
-    { id: "v03", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đánh răng", korean: "이를 닦다", phonetic: "[이를 닥따]", exampleKr: "식사 후에 이를 닦습니다.", exampleVi: "Sau bữa ăn tôi đánh răng.", distractors: ["씻다", "샤워하다", "설거지하다"], audio: "./assets/audio/v03.mp3" },
-    { id: "v04", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "dùng bữa, ăn cơm", korean: "식사하다", phonetic: "[식싸하다]", exampleKr: "12시에 구내식당에서 식사합니다.", exampleVi: "12 giờ tôi ăn cơm ở nhà ăn công ty.", distractors: ["회식하다", "구내식당", "장을 보다"], audio: "./assets/audio/v04.mp3" },
-    { id: "v05", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi làm", korean: "출근하다", phonetic: "[출근하다]", exampleKr: "아침 8시에 공장에 출근합니다.", exampleVi: "Tôi đi làm ở nhà máy lúc 8 giờ sáng.", distractors: ["퇴근하다", "야근하다", "지각하다"], audio: "./assets/audio/v05.mp3" },
-    { id: "v06", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "tan làm", korean: "퇴근하다", phonetic: "[퇴근하다]", exampleKr: "저녁 6시에 집으로 퇴근합니다.", exampleVi: "Tôi tan làm về nhà lúc 6 giờ tối.", distractors: ["출근하다", "야근하다", "지각하다"], audio: "./assets/audio/v06.mp3" },
-    { id: "v07", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "dọn dẹp, quét dọn", korean: "청소하다", phonetic: "[청소하다]", exampleKr: "주말에 기숙사를 청소합니다.", exampleVi: "Cuối tuần tôi dọn dẹp ký túc xá.", distractors: ["설거지하다", "빨래하다", "장을 보다"], audio: "./assets/audio/v07.mp3" },
-    { id: "v08", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi chợ (mua thực phẩm)", korean: "장을 보다", phonetic: "[장을 보다]", exampleKr: "퇴근 후에 마트에서 장을 봅니다.", exampleVi: "Sau khi tan làm tôi đi chợ ở siêu thị.", distractors: ["산책하다", "청소하다", "식사하다"], audio: "./assets/audio/v08.mp3" },
-    { id: "v09", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi dạo", korean: "산책하다", phonetic: "[산채카다]", exampleKr: "저녁에 공원에서 산책합니다.", exampleVi: "Buổi tối tôi đi dạo ở công viên.", distractors: ["장을 보다", "게임하다", "출근하다"], audio: "./assets/audio/v09.mp3" },
-    { id: "v10", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "tắm vòi sen", korean: "샤워하다", phonetic: "[샤워하다]", exampleKr: "운동한 후에 샤워합니다.", exampleVi: "Sau khi tập thể dục tôi tắm vòi sen.", distractors: ["씻다", "이를 닦다", "일어나다"], audio: "./assets/audio/v10.mp3" },
-    { id: "v11", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "gặp bạn bè", korean: "친구를 만나다", phonetic: "[친구를 만나다]", exampleKr: "카페에서 친구를 만납니다.", exampleVi: "Tôi gặp bạn bè ở quán cà phê.", distractors: ["회식하다", "게임하다", "산책하다"], audio: "./assets/audio/v11.mp3" },
-    { id: "v12", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "chơi game", korean: "게임하다", phonetic: "[게임하다]", exampleKr: "휴일에 방에서 게임합니다.", exampleVi: "Ngày nghỉ tôi chơi game trong phòng.", distractors: ["산책하다", "친구를 만나다", "식사하다"], audio: "./assets/audio/v12.mp3" },
-    { id: "v13", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "đúng giờ (VD: 9시 정각)", korean: "정각", phonetic: "[정각]", exampleKr: "9시 정각에 일을 시작합니다.", exampleVi: "Bắt đầu làm việc lúc 9 giờ đúng.", distractors: ["지각하다", "휴게 시간", "점심시간"], audio: "./assets/audio/v13.mp3" },
-    { id: "v14", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giờ nghỉ giải lao", korean: "휴게 시간", phonetic: "[휴게 시간]", exampleKr: "휴게 시간에 휴게실에서 쉽니다.", exampleVi: "Giờ giải lao tôi nghỉ ở phòng nghỉ.", distractors: ["점심시간", "정각", "구내식당"], audio: "./assets/audio/v14.mp3" },
-    { id: "v15", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giờ nghỉ trưa", korean: "점심시간", phonetic: "[점심씨간]", exampleKr: "점심시간은 12시부터 1시까지입니다.", exampleVi: "Giờ nghỉ trưa là từ 12 giờ đến 1 giờ.", distractors: ["휴게 시간", "구내식당", "식사하다"], audio: "./assets/audio/v15.mp3" },
-    { id: "v16", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "tăng ca đêm", korean: "야근하다", phonetic: "[야근하다]", exampleKr: "일이 많아서 밤 10시까지 야근합니다.", exampleVi: "Vì nhiều việc nên tôi tăng ca đến 10 giờ đêm.", distractors: ["지각하다", "출근하다", "퇴근하다"], audio: "./assets/audio/v16.mp3" },
-    { id: "v17", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "đi làm muộn", korean: "지각하다", phonetic: "[지가카다]", exampleKr: "늦게 일어나서 회사에 지각했습니다.", exampleVi: "Vì dậy muộn nên tôi đã đi làm muộn.", distractors: ["야근하다", "출근하다", "퇴근하다"], audio: "./assets/audio/v17.mp3" },
-    { id: "v18", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "nhà ăn công ty", korean: "구내식당", phonetic: "[구내식땅]", exampleKr: "점심은 보통 구내식당에서 먹습니다.", exampleVi: "Bữa trưa thường ăn ở nhà ăn công ty.", distractors: ["점심시간", "휴게 시간", "회식하다"], audio: "./assets/audio/v18.mp3" },
-    { id: "v19", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "liên hoan công ty", korean: "회식하다", phonetic: "[회시카다]", exampleKr: "퇴근 후에 동료들과 회식합니다.", exampleVi: "Sau khi tan làm tôi đi liên hoan với đồng nghiệp.", distractors: ["식사하다", "친구를 만나다", "구내식당"], audio: "./assets/audio/v19.mp3" },
-    { id: "v20", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "rửa bát, rửa chén", korean: "설거지하다", phonetic: "[설거지하다]", exampleKr: "저녁을 먹은 후에 설거지합니다.", exampleVi: "Sau khi ăn tối tôi rửa bát.", distractors: ["빨래하다", "청소하다", "씻다"], audio: "./assets/audio/v20.mp3" },
-    { id: "v21", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giặt quần áo", korean: "빨래하다", phonetic: "[빨래하다]", exampleKr: "일요일에 기숙사에서 빨래합니다.", exampleVi: "Chủ nhật tôi giặt quần áo ở ký túc xá.", distractors: ["설거지하다", "청소하다", "샤워하다"], audio: "./assets/audio/v21.mp3" },
-    { id: "v22", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "việc đi làm và tan làm", korean: "출퇴근", phonetic: "[출퇴근]", exampleKr: "출퇴근 시간에는 교통이 복잡합니다.", exampleVi: "Vào giờ đi làm và tan làm giao thông rất đông đúc.", distractors: ["출근하다", "퇴근하다", "대중교통"], audio: "./assets/audio/v22.mp3" },
-    { id: "v23", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "rửa mặt", korean: "세수하다", phonetic: "[세수하다]", exampleKr: "아침에 일어나서 세수합니다.", exampleVi: "Buổi sáng thức dậy tôi rửa mặt.", distractors: ["씻다", "이를 닦다", "샤워하다"], audio: "./assets/audio/v23.mp3" },
-    { id: "v24", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "phương tiện giao thông công cộng", korean: "대중교통", phonetic: "[대중교통]", exampleKr: "출근할 때 주로 대중교통을 이용합니다.", exampleVi: "Khi đi làm tôi chủ yếu sử dụng phương tiện giao thông công cộng.", distractors: ["출퇴근", "구내식당", "휴게실"], audio: "./assets/audio/v24.mp3" },
-    { id: "v25", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "phòng nghỉ", korean: "휴게실", phonetic: "[휴게실]", exampleKr: "휴게 시간에 휴게실에서 쉽니다.", exampleVi: "Giờ giải lao tôi nghỉ ở phòng nghỉ.", distractors: ["휴게 시간", "구내식당", "점심시간"], audio: "./assets/audio/v25.mp3" }
+    { id: "v01", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "thức dậy", korean: "일어나다", exampleKr: "아침 6시에 일어납니다.", exampleVi: "Tôi thức dậy lúc 6 giờ sáng.", distractors: ["일하다", "출근하다", "산책하다"], audio: "./assets/audio/v01.mp3" },
+    { id: "v02", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "rửa (mặt, tay chân)", korean: "씻다", exampleKr: "일어난 후에 얼굴을 씻습니다.", exampleVi: "Sau khi dậy tôi rửa mặt.", distractors: ["이를 닦다", "샤워하다", "청소하다"], audio: "./assets/audio/v02.mp3" },
+    { id: "v03", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đánh răng", korean: "이를 닦다", exampleKr: "식사 후에 이를 닦습니다.", exampleVi: "Sau bữa ăn tôi đánh răng.", distractors: ["씻다", "샤워하다", "설거지하다"], audio: "./assets/audio/v03.mp3" },
+    { id: "v04", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "dùng bữa, ăn cơm", korean: "식사하다", exampleKr: "12시에 구내식당에서 식사합니다.", exampleVi: "12 giờ tôi ăn cơm ở nhà ăn công ty.", distractors: ["회식하다", "구내식당", "장을 보다"], audio: "./assets/audio/v04.mp3" },
+    { id: "v05", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi làm", korean: "출근하다", exampleKr: "아침 8시에 공장에 출근합니다.", exampleVi: "Tôi đi làm ở nhà máy lúc 8 giờ sáng.", distractors: ["퇴근하다", "야근하다", "지각하다"], audio: "./assets/audio/v05.mp3" },
+    { id: "v06", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "tan làm", korean: "퇴근하다", exampleKr: "저녁 6시에 집으로 퇴근합니다.", exampleVi: "Tôi tan làm về nhà lúc 6 giờ tối.", distractors: ["출근하다", "야근하다", "지각하다"], audio: "./assets/audio/v06.mp3" },
+    { id: "v07", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "dọn dẹp, quét dọn", korean: "청소하다", exampleKr: "주말에 기숙사를 청소합니다.", exampleVi: "Cuối tuần tôi dọn dẹp ký túc xá.", distractors: ["설거지하다", "빨래하다", "장을 보다"], audio: "./assets/audio/v07.mp3" },
+    { id: "v08", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi chợ (mua thực phẩm)", korean: "장을 보다", exampleKr: "퇴근 후에 마트에서 장을 봅니다.", exampleVi: "Sau khi tan làm tôi đi chợ ở siêu thị.", distractors: ["산책하다", "청소하다", "식사하다"], audio: "./assets/audio/v08.mp3" },
+    { id: "v09", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "đi dạo", korean: "산책하다", exampleKr: "저녁에 공원에서 산책합니다.", exampleVi: "Buổi tối tôi đi dạo ở công viên.", distractors: ["장을 보다", "게임하다", "출근하다"], audio: "./assets/audio/v09.mp3" },
+    { id: "v10", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "tắm vòi sen", korean: "샤워하다", exampleKr: "운동한 후에 샤워합니다.", exampleVi: "Sau khi tập thể dục tôi tắm vòi sen.", distractors: ["씻다", "이를 닦다", "일어나다"], audio: "./assets/audio/v10.mp3" },
+    { id: "v11", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "gặp bạn bè", korean: "친구를 만나다", exampleKr: "카페에서 친구를 만납니다.", exampleVi: "Tôi gặp bạn bè ở quán cà phê.", distractors: ["회식하다", "게임하다", "산책하다"], audio: "./assets/audio/v11.mp3" },
+    { id: "v12", group: "core", groupColor: "blue", groupLabel: "Từ vựng Giáo trình", meaning: "chơi game", korean: "게임하다", exampleKr: "휴일에 방에서 게임합니다.", exampleVi: "Ngày nghỉ tôi chơi game trong phòng.", distractors: ["산책하다", "친구를 만나다", "식사하다"], audio: "./assets/audio/v12.mp3" },
+    { id: "v13", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "đúng giờ (VD: 9시 정각)", korean: "정각", exampleKr: "9시 정각에 일을 시작합니다.", exampleVi: "Bắt đầu làm việc lúc 9 giờ đúng.", distractors: ["지각하다", "휴게 시간", "점심시간"], audio: "./assets/audio/v13.mp3" },
+    { id: "v14", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giờ nghỉ giải lao", korean: "휴게 시간", exampleKr: "휴게 시간에 휴게실에서 쉽니다.", exampleVi: "Giờ giải lao tôi nghỉ ở phòng nghỉ.", distractors: ["점심시간", "정각", "구내식당"], audio: "./assets/audio/v14.mp3" },
+    { id: "v15", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giờ nghỉ trưa", korean: "점심시간", exampleKr: "점심시간은 12시부터 1시까지입니다.", exampleVi: "Giờ nghỉ trưa là từ 12 giờ đến 1 giờ.", distractors: ["휴게 시간", "구내식당", "식사하다"], audio: "./assets/audio/v15.mp3" },
+    { id: "v16", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "tăng ca đêm", korean: "야근하다", exampleKr: "일이 많아서 밤 10시까지 야근합니다.", exampleVi: "Vì nhiều việc nên tôi tăng ca đến 10 giờ đêm.", distractors: ["지각하다", "출근하다", "퇴근하다"], audio: "./assets/audio/v16.mp3" },
+    { id: "v17", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "đi làm muộn", korean: "지각하다", exampleKr: "늦게 일어나서 회사에 지각했습니다.", exampleVi: "Vì dậy muộn nên tôi đã đi làm muộn.", distractors: ["야근하다", "출근하다", "퇴근하다"], audio: "./assets/audio/v17.mp3" },
+    { id: "v18", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "nhà ăn công ty", korean: "구내식당", exampleKr: "점심은 보통 구내식당에서 먹습니다.", exampleVi: "Bữa trưa thường ăn ở nhà ăn công ty.", distractors: ["점심시간", "휴게 시간", "회식하다"], audio: "./assets/audio/v18.mp3" },
+    { id: "v19", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "liên hoan công ty", korean: "회식하다", exampleKr: "퇴근 후에 동료들과 회식합니다.", exampleVi: "Sau khi tan làm tôi đi liên hoan với đồng nghiệp.", distractors: ["식사하다", "친구를 만나다", "구내식당"], audio: "./assets/audio/v19.mp3" },
+    { id: "v20", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "rửa bát, rửa chén", korean: "설거지하다", exampleKr: "저녁을 먹은 후에 설거지합니다.", exampleVi: "Sau khi ăn tối tôi rửa bát.", distractors: ["빨래하다", "청소하다", "씻다"], audio: "./assets/audio/v20.mp3" },
+    { id: "v21", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "giặt quần áo", korean: "빨래하다", exampleKr: "일요일에 기숙사에서 빨래합니다.", exampleVi: "Chủ nhật tôi giặt quần áo ở ký túc xá.", distractors: ["설거지하다", "청소하다", "샤워하다"], audio: "./assets/audio/v21.mp3" },
+    { id: "v22", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "việc đi làm và tan làm", korean: "출퇴근", exampleKr: "출퇴근 시간에는 교통이 복잡합니다.", exampleVi: "Vào giờ đi làm và tan làm giao thông rất đông đúc.", distractors: ["출근하다", "퇴근하다", "대중교통"], audio: "./assets/audio/v22.mp3" },
+    { id: "v23", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "rửa mặt", korean: "세수하다", exampleKr: "아침에 일어나서 세수합니다.", exampleVi: "Buổi sáng thức dậy tôi rửa mặt.", distractors: ["씻다", "이를 닦다", "샤워하다"], audio: "./assets/audio/v23.mp3" },
+    { id: "v24", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "phương tiện giao thông công cộng", korean: "대중교통", exampleKr: "출근할 때 주로 대중교통을 이용합니다.", exampleVi: "Khi đi làm tôi chủ yếu sử dụng phương tiện giao thông công cộng.", distractors: ["출퇴근", "구내식당", "휴게실"], audio: "./assets/audio/v24.mp3" },
+    { id: "v25", group: "eps", groupColor: "orange", groupLabel: "Từ vựng EPS bổ sung", meaning: "phòng nghỉ", korean: "휴게실", exampleKr: "휴게 시간에 휴게실에서 쉽니다.", exampleVi: "Giờ giải lao tôi nghỉ ở phòng nghỉ.", distractors: ["휴게 시간", "구내식당", "점심시간"], audio: "./assets/audio/v25.mp3" }
   ],
 
   // TAB 3: FLASHCARD CHIA ĐUÔI TRANG TRỌNG '-(스)ㅂ니다 / -(스)ㅂ니까?' (15 thẻ)
   grammar: [
     { id: "g01", branch: 1, branchColor: "blue", branchLabel: "Nhóm 1: Có 받침 → -습니다 / -습니까?", base: "먹다", meaning: "ăn", statement: "먹습니다", question: "먹습니까?", note: "Có 받침 ㄱ → +습니다 / +습니까?", audio: "./assets/audio/g01.mp3" },
-    { id: "g02", branch: 1, branchColor: "blue", branchLabel: "Nhóm 1: Có 받침 → -습니다 / -습니까?", base: "읽다", meaning: "đọc", statement: "읽습니다", question: "읽습니까?", note: "Có 받침 ㄺ → đọc là [익씀니다 / 익씀니까]", audio: "./assets/audio/g02.mp3" },
-    { id: "g03", branch: 1, branchColor: "blue", branchLabel: "Nhóm 1: Có 받침 → -습니다 / -습니까?", base: "씻다", meaning: "rửa", statement: "씻습니다", question: "씻습니까?", note: "Có 받침 ㅅ → đọc là [씯씀니다 / 씯씀니까]", audio: "./assets/audio/g03.mp3" },
+    { id: "g02", branch: 1, branchColor: "blue", branchLabel: "Nhóm 1: Có 받침 → -습니다 / -습니까?", base: "읽다", meaning: "đọc", statement: "읽습니다", question: "읽습니까?", note: "Có 받침 ㄺ → +습니다 / +습니까?", audio: "./assets/audio/g02.mp3" },
+    { id: "g03", branch: 1, branchColor: "blue", branchLabel: "Nhóm 1: Có 받침 → -습니다 / -습니까?", base: "씻다", meaning: "rửa", statement: "씻습니다", question: "씻습니까?", note: "Có 받침 ㅅ → +습니다 / +습니까?", audio: "./assets/audio/g03.mp3" },
 
     { id: "g04", branch: 2, branchColor: "green", branchLabel: "Nhóm 2: Không 받침 → -ㅂ니다 / -ㅂ니까?", base: "가다", meaning: "đi", statement: "갑니다", question: "갑니까?", note: "Không 받침 → gắn trực tiếp -ㅂ니다 / -ㅂ니까?", audio: "./assets/audio/g04.mp3" },
     { id: "g05", branch: 2, branchColor: "green", branchLabel: "Nhóm 2: Không 받침 → -ㅂ니다 / -ㅂ니까?", base: "보다", meaning: "xem", statement: "봅니다", question: "봅니까?", note: "Không 받침 → 봅니다 / 봅니까?", audio: "./assets/audio/g05.mp3" },
@@ -279,7 +279,7 @@ const LESSON_DATA = {
     { id: 9, sentence: "공원 ( ? ) 산책합니다.", answer: "에서", explanation: "Đi dạo là hành động diễn ra trong công viên → dùng 에서." },
     { id: 10, sentence: "반장님은 사무실 ( ? ) 없습니다.", answer: "에", explanation: "없다 chỉ sự không có mặt tại văn phòng → dùng 에." },
     { id: 11, sentence: "카페 ( ? ) 친구를 만났습니다.", answer: "에서", explanation: "Gặp bạn là hành động diễn ra tại quán cà phê → dùng 에서." },
-    { id: 12, sentence: "6시에 집 ( ? ) 퇴근합니다.", answer: "에", explanation: "Về đến nhà (chỉ đích đến) → dùng 에." },
+    { id: 12, sentence: "6시에 집 ( ? ) 갑니다.", answer: "에", explanation: "집에 가다 (về đến nhà, chỉ đích đến) → dùng 에." },
     { id: 13, sentence: "편의점 ( ? ) 주스를 삽니다.", answer: "에서", explanation: "Mua nước là hành động diễn ra tại cửa hàng tiện lợi → dùng 에서." },
     { id: 14, sentence: "방 ( ? ) 텔레비전을 봅니다.", answer: "에서", explanation: "Xem TV là hành động diễn ra trong phòng → dùng 에서." }
   ],
@@ -288,31 +288,33 @@ const LESSON_DATA = {
   reading: [
     {
       id: 1,
-      prompt: "1. 다음 내용과 관계있는 그림을 고르십시오.",
-      box: "게임을 하고 있습니다.",
+      prompt: "1. 다음 그림을 보고 맞는 문장을 고르십시오.",
+      svgType: "gaming",
+      box: "",
       passage: "",
       options: [
-        "① 😴 Tranh đang ngủ",
-        "② 🖥️ Tranh đang chơi máy tính (game)",
-        "③ 📖 Tranh đang đọc sách",
-        "④ 🍚 Tranh đang ăn cơm"
+        "① 자고 있습니다.",
+        "② 게임을 하고 있습니다.",
+        "③ 책을 읽고 있습니다.",
+        "④ 밥을 먹고 있습니다."
       ],
       correctIndex: 1,
-      explanation: "\"게임을 하고 있습니다.\" nghĩa là \"Đang chơi game\" → Chọn tranh ② (người đang chơi game trên máy tính)."
+      explanation: "Hình vẽ người đang ngồi trước màn hình máy tính chơi game → Chọn ② 게임을 하고 있습니다."
     },
     {
       id: 2,
-      prompt: "2. 다음 내용과 관계있는 그림을 고르십시오.",
-      box: "밥을 먹고 있습니다.",
+      prompt: "2. 다음 그림을 보고 맞는 문장을 고르십시오.",
+      svgType: "eating",
+      box: "",
       passage: "",
       options: [
-        "① 🍚 Tranh đang ăn cơm",
-        "② 🪥 Tranh đang đánh răng",
-        "③ 🧼 Tranh đang rửa mặt",
-        "④ 🚶 Tranh đang đi dạo"
+        "① 밥을 먹고 있습니다.",
+        "② 이를 닦고 있습니다.",
+        "③ 세수를 하고 있습니다.",
+        "④ 산책을 하고 있습니다."
       ],
       correctIndex: 0,
-      explanation: "\"밥을 먹고 있습니다.\" nghĩa là \"Đang ăn cơm\" → Chọn tranh ①."
+      explanation: "Hình vẽ người đang ngồi bàn ăn cơm với bát cơm và đũa → Chọn ① 밥을 먹고 있습니다."
     },
     {
       id: 3,

@@ -50,7 +50,6 @@
       return res;
     }
 
-    // Version 1..10 (EC Level L: max bytes, total data codewords, ec per block, blocks)
     const VER_INFO = [
       null,
       { cap: 17, total: 19, ec: 7, blocks: [19], align: [] },
@@ -77,7 +76,7 @@
         for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
       };
 
-      pushBits(0b0100, 4); // Byte mode
+      pushBits(0b0100, 4);
       pushBits(bytes.length, ver >= 10 ? 16 : 8);
       for (const b of bytes.slice(0, info.cap)) pushBits(b, 8);
       pushBits(0, Math.min(4, info.total * 8 - bits.length));
@@ -96,7 +95,6 @@
         pIdx++;
       }
 
-      // Split blocks & RS
       const dataBlocks = [];
       const ecBlocks = [];
       let offset = 0;
@@ -149,82 +147,72 @@
       setMod(size - 8, 8, 1);
 
       if (info.align.length > 0) {
-        for (const ar of info.align) {
-          for (const ac of info.align) {
-            if (reserved[ar][ac]) continue;
+        for (const r of info.align) {
+          for (const c of info.align) {
+            if (reserved[r][c]) continue;
             for (let dr = -2; dr <= 2; dr++) {
               for (let dc = -2; dc <= 2; dc++) {
-                const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
-                setMod(ar + dr, ac + dc, dark ? 1 : 0);
+                const edge = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                setMod(r + dr, c + dc, edge ? 1 : 0);
               }
             }
           }
         }
       }
 
-      // Reserve format info
-      for (let i = 0; i < 9; i++) {
-        if (i !== 6) { reserved[8][i] = true; reserved[i][8] = true; }
-      }
-      for (let i = 0; i < 8; i++) {
-        reserved[8][size - 1 - i] = true;
-        reserved[size - 1 - i][8] = true;
-      }
-      if (ver >= 7) {
-        for (let r = 0; r < 6; r++) {
-          for (let c = 0; c < 3; c++) {
-            reserved[r][size - 11 + c] = true;
-            reserved[size - 11 + c][r] = true;
-          }
+      for (let i = 0; i < 15; i++) {
+        if (i < 6) {
+          reserved[8][i] = true;
+          reserved[i][8] = true;
+        } else if (i === 6) {
+          reserved[8][7] = true;
+          reserved[7][8] = true;
+        } else if (i === 7) {
+          reserved[8][8] = true;
+        }
+        if (i < 8) {
+          reserved[8][size - 1 - i] = true;
+          if (i < 7) reserved[size - 1 - i][8] = true;
         }
       }
 
-      // Place data bits
-      const bitStream = [];
+      const dataBits = [];
       for (const cw of codewords) {
-        for (let i = 7; i >= 0; i--) bitStream.push((cw >> i) & 1);
+        for (let b = 7; b >= 0; b--) dataBits.push((cw >> b) & 1);
       }
-      let bPtr = 0;
-      let up = true;
+      let bitIdx = 0;
+      let dir = -1;
       for (let col = size - 1; col > 0; col -= 2) {
         if (col === 6) col--;
         for (let i = 0; i < size; i++) {
-          const r = up ? size - 1 - i : i;
-          for (let c = col; c >= col - 1; c--) {
+          const r = dir === -1 ? size - 1 - i : i;
+          for (let cOffset = 0; cOffset < 2; cOffset++) {
+            const c = col - cOffset;
             if (!reserved[r][c]) {
-              const bit = bPtr < bitStream.length ? bitStream[bPtr++] : 0;
-              // Mask pattern 0: (r + c) % 2 === 0
-              mat[r][c] = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+              const bit = bitIdx < dataBits.length ? dataBits[bitIdx++] : 0;
+              const masked = (r + c) % 2 === 0 ? bit ^ 1 : bit;
+              mat[r][c] = masked;
             }
           }
         }
-        up = !up;
+        dir *= -1;
       }
 
-      // Format info for EC Level L (01) + Mask 0 (000) -> 01000 -> BCH 111011111000100
       const fmtBits = 0b111011111000100;
-      for (let i = 0; i < 15; i++) {
-        const bit = (fmtBits >> i) & 1;
-        if (i < 6) mat[i][8] = bit;
-        else if (i < 8) mat[i + 1][8] = bit;
-        else mat[size - 15 + i][8] = bit;
-
-        if (i < 8) mat[8][size - 1 - i] = bit;
-        else if (i < 9) mat[8][15 - i] = bit;
-        else mat[8][14 - i] = bit;
+      const getFmt = (i) => (fmtBits >> (14 - i)) & 1;
+      for (let i = 0; i < 6; i++) {
+        mat[8][i] = getFmt(i);
+        mat[size - 1 - i][8] = getFmt(i);
       }
-
-      // Version info for ver >= 7
-      if (ver >= 7) {
-        const verTable = {
-          7: 0x07c94, 8: 0x085bc, 9: 0x09a99, 10: 0x0a4d3
-        };
-        const vBits = verTable[ver];
-        for (let i = 0; i < 18; i++) {
-          const bit = (vBits >> i) & 1;
-          mat[Math.floor(i / 3)][size - 11 + (i % 3)] = bit;
-          mat[size - 11 + (i % 3)][Math.floor(i / 3)] = bit;
-        }
+      mat[8][7] = getFmt(6);
+      mat[size - 7][8] = getFmt(6);
+      mat[8][8] = getFmt(7);
+      mat[8][size - 8] = getFmt(7);
+      mat[7][8] = getFmt(8);
+      mat[8][size - 7] = getFmt(8);
+      for (let i = 9; i < 15; i++) {
+        mat[14 - i][8] = getFmt(i);
+        mat[8][size - 15 + i] = getFmt(i);
       }
 
       return mat;
@@ -232,19 +220,19 @@
 
     function drawToCanvas(canvas, text) {
       const mat = buildMatrix(text);
-      const size = mat.length;
-      const ctx = canvas.getContext("2d");
-      const quiet = 4;
-      const total = size + quiet * 2;
-      const scale = Math.floor(canvas.width / total);
-      const offset = Math.floor((canvas.width - total * scale) / 2);
+      const n = mat.length;
+      const quiet = 2;
+      const scale = Math.floor(canvas.width / (n + quiet * 2));
+      const size = (n + quiet * 2) * scale;
+      const offset = Math.floor((canvas.width - size) / 2);
 
+      const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#0f172a";
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (mat[r][c] === 1) {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (mat[r][c]) {
             ctx.fillRect(offset + (c + quiet) * scale, offset + (r + quiet) * scale, scale, scale);
           }
         }
@@ -255,7 +243,7 @@
   })();
 
   // =========================================================
-  // 2. MINI MQTT 3.1.1 OVER WEBSOCKET (KHÔNG CẦN CDN)
+  // 2. MINI MQTT 3.1.1 CLIENT QUA WEBSOCKET (KHÔNG CẦN CDN)
   // =========================================================
   class MiniMqttClient {
     constructor(url, clientId) {
@@ -263,8 +251,8 @@
       this.clientId = clientId;
       this.ws = null;
       this.connected = false;
-      this.pingTimer = null;
       this.packetId = 1;
+      this.pingTimer = null;
       this.onConnect = null;
       this.onMessage = null;
       this.onClose = null;
@@ -278,10 +266,10 @@
     encodeRemLen(len) {
       const out = [];
       do {
-        let d = len % 128;
+        let b = len % 128;
         len = Math.floor(len / 128);
-        if (len > 0) d |= 0x80;
-        out.push(d);
+        if (len > 0) b |= 128;
+        out.push(b);
       } while (len > 0);
       return out;
     }
@@ -290,17 +278,16 @@
       try {
         this.ws = new WebSocket(this.url, "mqtt");
         this.ws.binaryType = "arraybuffer";
-      } catch (_e) {
+      } catch (_err) {
         if (this.onClose) this.onClose();
         return;
       }
 
       this.ws.onopen = () => {
-        const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30]; // MQTT 3.1.1, CleanSession, KeepAlive 30s
+        const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 60];
         const payload = this.encodeStr(this.clientId);
         const rem = this.encodeRemLen(vh.length + payload.length);
-        const pkt = new Uint8Array([0x10, ...rem, ...vh, ...payload]);
-        this.ws.send(pkt);
+        this.ws.send(new Uint8Array([0x10, ...rem, ...vh, ...payload]));
       };
 
       this.ws.onmessage = (evt) => {
@@ -308,43 +295,43 @@
         let idx = 0;
         while (idx < buf.length) {
           const type = buf[idx] >> 4;
-          idx++;
-          let mul = 1;
+          let mult = 1;
           let remLen = 0;
-          let byte;
+          let p = idx + 1;
+          let b = 0;
           do {
-            byte = buf[idx++];
-            remLen += (byte & 127) * mul;
-            mul *= 128;
-          } while (byte & 128);
+            b = buf[p++];
+            remLen += (b & 127) * mult;
+            mult *= 128;
+          } while ((b & 128) !== 0 && p < buf.length);
 
-          const body = buf.slice(idx, idx + remLen);
-          idx += remLen;
+          const bodyStart = p;
+          const bodyEnd = bodyStart + remLen;
 
-          if (type === 2 && body[1] === 0) {
+          if (type === 2) {
             this.connected = true;
             this.pingTimer = setInterval(() => {
               if (this.ws && this.ws.readyState === 1) {
                 this.ws.send(new Uint8Array([0xc0, 0x00]));
               }
-            }, 20000);
+            }, 25000);
             if (this.onConnect) this.onConnect();
           } else if (type === 3) {
-            const tLen = (body[0] << 8) | body[1];
-            const topic = new TextDecoder().decode(body.slice(2, 2 + tLen));
-            const msg = new TextDecoder().decode(body.slice(2 + tLen));
+            const qos = (buf[idx] >> 1) & 0x03;
+            const topicLen = (buf[bodyStart] << 8) | buf[bodyStart + 1];
+            const topicBytes = buf.slice(bodyStart + 2, bodyStart + 2 + topicLen);
+            const topic = new TextDecoder().decode(topicBytes);
+            let msgStart = bodyStart + 2 + topicLen;
+            if (qos > 0) msgStart += 2;
+            const msg = new TextDecoder().decode(buf.slice(msgStart, bodyEnd));
             if (this.onMessage) this.onMessage(topic, msg);
           }
+          idx = bodyEnd;
         }
       };
 
-      this.ws.onerror = () => {
-        this.cleanup();
-      };
-
-      this.ws.onclose = () => {
-        this.cleanup();
-      };
+      this.ws.onerror = () => this.cleanup();
+      this.ws.onclose = () => this.cleanup();
     }
 
     cleanup() {
@@ -425,17 +412,17 @@
     mqttClient: null,
     mqttConnected: false,
     offlineFallback: false,
-    onlineDevices: new Map(), // id -> { id, label, lastSeen }
+    onlineDevices: new Map(),
     isSpinning: false,
 
     // Trạng thái từng tab
     listening: { tvIdx: 0, tvRevealed: false, queue: null, pos: 0, answers: {}, finished: false },
+    vocab: { group: "all", idx: 0, flipped: false },
+    grammar: { branch: "all", idx: 0, flipped: false },
     particles: { tvIdx: 0, tvRevealed: false, queue: null, pos: 0, answers: {}, finished: false },
-    past: { branch: "all", idx: 0, flipped: false },
     reading: { tvIdx: 0, tvRevealed: false, queue: null, pos: 0, answers: {}, finished: false, showHelper: false }
   };
 
-  // Khởi tạo hàng đợi câu hỏi mặc định cho học viên
   state.listening.queue = LESSON_DATA.listening.map((_, i) => i);
   state.particles.queue = LESSON_DATA.particles.map((_, i) => i);
   state.reading.queue = LESSON_DATA.reading.map((_, i) => i);
@@ -492,7 +479,7 @@
   function getStudentShareUrl() {
     let baseUrl = "";
     if (window.location.protocol === "file:") {
-      baseUrl = localStorage.getItem("bai5_online_url") || "https://example.github.io/bai_5/";
+      baseUrl = localStorage.getItem("bai5_online_url") || "https://sosoku321.github.io/eps-phuong-han/bai_5/";
     } else {
       baseUrl = window.location.origin + window.location.pathname;
     }
@@ -520,12 +507,11 @@
   function initMqtt() {
     const topicPresence = `${LESSON_DATA.meta.mqttTopicBase}/${state.roomId}/presence`;
     const topicCall = `${LESSON_DATA.meta.mqttTopicBase}/${state.roomId}/call`;
-    const clientId = "agy_" + Math.random().toString(36).slice(2, 10);
+    const clientId = "agy2_" + Math.random().toString(36).slice(2, 10);
 
     const client = new MiniMqttClient(LESSON_DATA.meta.mqttBroker, clientId);
     state.mqttClient = client;
 
-    // Fallback offline sau 3 giây nếu không kết nối được
     const offlineTimer = setTimeout(() => {
       if (!state.mqttConnected) {
         state.offlineFallback = true;
@@ -683,7 +669,7 @@
   }
 
   // =========================================================
-  // 6. RENDER 5 TAB CHỨC NĂNG
+  // 6. RENDER 6 TAB CHỨC NĂNG
   // =========================================================
   function render() {
     els.tabBtns.forEach(btn => {
@@ -691,8 +677,9 @@
     });
 
     if (state.activeTab === "listening") renderQuizTab("listening");
+    else if (state.activeTab === "vocab") renderVocabTab();
+    else if (state.activeTab === "grammar") renderGrammarTab();
     else if (state.activeTab === "particles") renderQuizTab("particles");
-    else if (state.activeTab === "past") renderPastTab();
     else if (state.activeTab === "reading") renderQuizTab("reading");
     else if (state.activeTab === "summary") renderSummaryTab();
   }
@@ -701,17 +688,17 @@
     if (tabKey === "listening") {
       return {
         items: LESSON_DATA.listening,
-        title: "Luyện Nghe Ngày & Tháng",
+        title: "Luyện Nghe Thứ, Ngày & Tháng",
         isCorrect: (item, val) => val === item.correctIndex,
-        getCorrectLabel: (item) => `${item.answer} ${item.pronunciation}`
+        getCorrectLabel: (item) => `${item.answer} (${item.translation})`
       };
     }
     if (tabKey === "particles") {
       return {
         items: LESSON_DATA.particles,
-        title: "Bẫy Tiểu Từ '에'",
+        title: "Bẫy Tiểu Từ Thời Gian '에'",
         isCorrect: (item, val) => val === item.answer,
-        getCorrectLabel: (item) => item.answer === "에" ? "Dùng 에" : "Không dùng (X)"
+        getCorrectLabel: (item) => item.answer
       };
     }
     return {
@@ -735,7 +722,9 @@
 
   function renderQuestionBody(tabKey, item, chosenVal, showAnswer, onSelectAttr, lockChoice = false) {
     const disabledAttr = lockChoice ? "disabled" : "";
+
     if (tabKey === "listening") {
+      const numLabels = ["①", "②", "③", "④"];
       const optsHtml = item.options.map((opt, idx) => {
         let cls = "option-btn kr";
         if (showAnswer) {
@@ -745,13 +734,14 @@
           cls += " selected";
         }
         return `<button class="${cls}" type="button" ${onSelectAttr}="${idx}" ${disabledAttr}>
-          <span>${String.fromCharCode(65 + idx)}. ${opt}</span>
+          <span>${numLabels[idx]} ${opt}</span>
         </button>`;
       }).join("");
 
       return `
+        <div style="margin-bottom:0.75rem"><span class="level-badge">${item.level}</span></div>
         <button class="audio-btn" type="button" data-action="play-audio" data-src="${item.audio}">
-          🔊 Nghe câu ${item.id}
+          🔊 Nghe câu ${item.id} (Chọn đáp án đúng)
         </button>
         <div class="options-grid two-col">${optsHtml}</div>
       `;
@@ -759,8 +749,8 @@
 
     if (tabKey === "particles") {
       const choices = [
-        { val: "에", label: "Dùng 에" },
-        { val: "X", label: "Không dùng (X)" }
+        { val: "Dùng 에", label: "Dùng 에" },
+        { val: "Không dùng (X)", label: "Không dùng (X)" }
       ];
       const optsHtml = choices.map(ch => {
         let cls = "option-btn particle-big";
@@ -772,6 +762,9 @@
       }).join("");
 
       return `
+        <div class="grammar-rule-banner" style="margin-bottom:0.85rem">
+          💡 <strong>Quy tắc:</strong> Mốc thời gian cố định (thứ, ngày tháng, cuối tuần, năm) → <strong>Dùng <span class="kr">에</span></strong> &nbsp;|&nbsp; Ngày tương đối (<span class="kr">오늘, 어제, 내일...</span>) &amp; Tần suất (<span class="kr">매일, 매달, 주마다...</span>) → <strong>Không dùng (X)</strong>
+        </div>
         <div class="question-box kr">${item.sentence}</div>
         <div class="options-grid two-col">${optsHtml}</div>
       `;
@@ -812,7 +805,7 @@
 
     return `
       <div class="reading-prompt kr">${item.prompt}</div>
-      ${item.box ? `<div class="question-box kr">${item.box}</div>` : ""}
+      ${item.box ? `<div class="question-box kr" style="white-space:pre-line">${item.box}</div>` : ""}
       ${item.passage ? `<div class="reading-passage kr">${item.passage}</div>` : ""}
       ${helperHtml}
       <div class="options-grid">${optsHtml}</div>
@@ -846,6 +839,12 @@
           ${st.tvRevealed ? `
             <div class="feedback-box ok">
               <div><strong>Đáp án đúng:</strong> <span class="kr">${cfg.getCorrectLabel(item)}</span></div>
+              ${item.transcript ? `
+                <div class="transcript-box">
+                  <div class="kr"><strong>🎧 Từ đọc:</strong> ${item.transcript}</div>
+                  ${item.translation ? `<div class="muted-text">Nghĩa: ${item.translation}</div>` : ""}
+                </div>
+              ` : ""}
               <div style="margin-top:0.4rem">${item.explanation}</div>
             </div>
           ` : `<div class="feedback-box">Bấm <strong>Lật đáp án</strong> hoặc nhấn phím <kbd>Space</kbd> để hiện đáp án và giải thích.</div>`}
@@ -900,6 +899,12 @@
         ${hasChosen ? `
           <div class="feedback-box ${isOk ? "ok" : "err"}">
             <div><strong>${isOk ? "✅ Chính xác!" : "❌ Chưa đúng."}</strong> Đáp án: <span class="kr">${cfg.getCorrectLabel(item)}</span></div>
+            ${item.transcript ? `
+              <div class="transcript-box">
+                <div class="kr"><strong>🎧 Từ đọc:</strong> ${item.transcript}</div>
+                ${item.translation ? `<div class="muted-text">Nghĩa: ${item.translation}</div>` : ""}
+              </div>
+            ` : ""}
             <div style="margin-top:0.35rem">${item.explanation}</div>
           </div>
         ` : ""}
@@ -914,24 +919,28 @@
     `;
   }
 
-  function renderPastTab() {
-    const st = state.past;
-    const filtered = st.branch === "all"
-      ? LESSON_DATA.pastVerbs
-      : LESSON_DATA.pastVerbs.filter(v => String(v.branch) === String(st.branch));
+  function renderVocabTab() {
+    const st = state.vocab;
+    const filtered = st.group === "all"
+      ? LESSON_DATA.vocab
+      : LESSON_DATA.vocab.filter(v => v.group === st.group);
 
     if (st.idx >= filtered.length) st.idx = 0;
     const item = filtered[st.idx];
 
+    const timeCount = LESSON_DATA.vocab.filter(v => v.group === "time").length;
+    const dateCount = LESSON_DATA.vocab.filter(v => v.group === "date").length;
+    const epsCount = LESSON_DATA.vocab.filter(v => v.group === "eps").length;
+
     const filtersHtml = [
-      { id: "all", label: `Tất cả (${LESSON_DATA.pastVerbs.length})` },
-      { id: "1", label: "🔵 Nhánh 1: ㅏ/ㅗ (+았어요)" },
-      { id: "2", label: "🟢 Nhánh 2: 하다 (했어요)" },
-      { id: "3", label: "🟠 Nhánh 3: Khác (+었어요)" }
-    ].map(f => `<button class="filter-btn ${String(st.branch) === f.id ? "active" : ""}" type="button" data-action="fc-filter" data-branch="${f.id}">${f.label}</button>`).join("");
+      { id: "all", label: `Tất cả (${LESSON_DATA.vocab.length})` },
+      { id: "time", label: `🔵 Thứ & Mốc thời gian (${timeCount})` },
+      { id: "date", label: `🟢 Tháng & Ngày (${dateCount})` },
+      { id: "eps", label: `🟠 Từ vựng EPS bổ sung (${epsCount})` }
+    ].map(f => `<button class="filter-btn ${st.group === f.id ? "active" : ""}" type="button" data-action="vc-filter" data-group="${f.id}">${f.label}</button>`).join("");
 
     const quickList = filtered.map((v, i) =>
-      `<button class="quick-num-btn ${i === st.idx ? "current" : ""}" type="button" data-action="fc-jump" data-idx="${i}">${v.base}</button>`
+      `<button class="quick-num-btn ${i === st.idx ? "current" : ""}" type="button" data-action="vc-jump" data-idx="${i}">${i + 1}. ${v.korean}</button>`
     ).join("");
 
     els.main.innerHTML = `
@@ -942,32 +951,95 @@
             <span class="progress-pill">Thẻ ${st.idx + 1} / ${filtered.length}</span>
           </div>
 
-          <div class="flashcard branch-${item.branchColor}" data-action="fc-flip">
-            <span class="branch-tag">${item.branchLabel}</span>
+          <div class="flashcard branch-${item.groupColor}" data-action="vc-flip">
+            <span class="branch-tag tag-${item.groupColor}">${item.groupLabel}</span>
             <div>
               ${st.flipped
-                ? `<div class="fc-word-main kr">${item.past}</div>
-                   <div class="fc-meaning">${item.meaning}</div>
-                   <div class="fc-note">${item.note}</div>`
-                : `<div class="fc-word-main kr">${item.base}</div>
-                   <div class="fc-tap-hint">👆 Chạm vào thẻ (hoặc Space) để xem dạng quá khứ</div>`
+                ? `<div class="fc-word-main kr">${item.korean}</div>
+                   <div class="fc-meaning" style="margin-top:0.5rem">${item.meaning}</div>`
+                : `<div class="fc-word-main">${item.meaning}</div>
+                   <div class="fc-tap-hint">👆 Chạm vào thẻ (hoặc Space) để xem tiếng Hàn &amp; phát âm</div>`
               }
             </div>
             <button class="btn btn-primary btn-large" type="button" data-action="play-audio-stop" data-src="${item.audio}">
-              ${st.flipped ? `🔊 Nghe phát âm (${item.base} → ${item.past})` : "🔊 Nghe phát âm"}
+              🔊 Nghe phát âm
             </button>
           </div>
 
           <div class="nav-row">
-            <button class="btn btn-outline btn-large" type="button" data-action="fc-prev">← Thẻ trước</button>
-            <button class="btn btn-primary btn-large" type="button" data-action="fc-flip">🔄 Lật thẻ</button>
-            <button class="btn btn-outline btn-large" type="button" data-action="fc-next">Thẻ sau →</button>
+            <button class="btn btn-outline btn-large" type="button" data-action="vc-prev">← Thẻ trước</button>
+            <button class="btn btn-primary btn-large" type="button" data-action="vc-flip">🔄 Lật thẻ</button>
+            <button class="btn btn-outline btn-large" type="button" data-action="vc-next">Thẻ sau →</button>
           </div>
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0">Danh sách động từ</h3>
-          <div class="quick-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));">
+          <h3 style="margin-top:0">Danh sách từ vựng</h3>
+          <div class="quick-grid" style="grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));">
+            ${quickList}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGrammarTab() {
+    const st = state.grammar;
+    const filtered = st.branch === "all"
+      ? LESSON_DATA.grammar
+      : LESSON_DATA.grammar.filter(g => g.branch === st.branch);
+
+    if (st.idx >= filtered.length) st.idx = 0;
+    const item = filtered[st.idx];
+
+    const filtersHtml = [
+      { id: "all", label: `Tất cả (${LESSON_DATA.grammar.length})` },
+      { id: "at", label: "🔵 -았어요" },
+      { id: "eot", label: "🟢 -었어요" },
+      { id: "haet", label: "🟠 -했어요" }
+    ].map(f => `<button class="filter-btn ${st.branch === f.id ? "active" : ""}" type="button" data-action="gr-filter" data-branch="${f.id}">${f.label}</button>`).join("");
+
+    const quickList = filtered.map((g, i) =>
+      `<button class="quick-num-btn ${i === st.idx ? "current" : ""}" type="button" data-action="gr-jump" data-idx="${i}">Thẻ ${i + 1}</button>`
+    ).join("");
+
+    els.main.innerHTML = `
+      <div class="grammar-rule-banner">
+        💡 <strong>Quy tắc chia thì quá khứ:</strong> Nguyên âm <span class="kr"><strong>ㅏ, ㅗ</strong> → <strong>-았어요</strong></span> &nbsp;|&nbsp; Nguyên âm khác → <span class="kr"><strong>-었어요</strong></span> &nbsp;|&nbsp; Đuôi <span class="kr"><strong>하다 → 했어요</strong></span>
+      </div>
+      <div class="branch-filters">${filtersHtml}</div>
+      <div class="tv-grid">
+        <div class="card">
+          <div class="progress-bar-wrap">
+            <span class="progress-pill">Thẻ ${st.idx + 1} / ${filtered.length}</span>
+          </div>
+
+          <div class="flashcard branch-${item.branchColor}" data-action="gr-flip">
+            <span class="branch-tag tag-${item.branchColor}">${item.branchLabel}</span>
+            <div>
+              ${st.flipped
+                ? `<div class="fc-word-main kr">${item.korean}</div>
+                   <div class="fc-phonetic">${item.note}</div>
+                   <div class="fc-meaning" style="margin-top:0.45rem">${item.promptVi}</div>`
+                : `<div class="fc-word-main kr">${item.promptVi}</div>
+                   <div class="fc-tap-hint">👆 Chạm vào thẻ (hoặc Space) để xem dạng quá khứ</div>`
+              }
+            </div>
+            <button class="btn btn-primary btn-large" type="button" data-action="play-audio-stop" data-src="${item.audio}">
+              🔊 Nghe phát âm
+            </button>
+          </div>
+
+          <div class="nav-row">
+            <button class="btn btn-outline btn-large" type="button" data-action="gr-prev">← Thẻ trước</button>
+            <button class="btn btn-primary btn-large" type="button" data-action="gr-flip">🔄 Lật thẻ</button>
+            <button class="btn btn-outline btn-large" type="button" data-action="gr-next">Thẻ sau →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">Danh sách động từ chia quá khứ</h3>
+          <div class="quick-grid">
             ${quickList}
           </div>
         </div>
@@ -977,18 +1049,22 @@
 
   function renderSummaryTab() {
     const p1Rows = LESSON_DATA.listening.map(x => `
-      <tr><td>${x.id}</td><td class="kr"><strong>${x.answer}</strong></td><td class="kr">${x.pronunciation}</td><td>${x.explanation}</td></tr>
+      <tr><td>${x.id}</td><td class="kr"><strong>${x.answer}</strong> (${x.translation})</td><td>${x.explanation}</td></tr>
     `).join("");
 
-    const p2Rows = LESSON_DATA.particles.map(x => `
-      <tr><td>${x.id}</td><td class="kr">${x.sentence}</td><td><strong>${x.answer === "에" ? "Dùng 에" : "Không (X)"}</strong></td><td>${x.explanation}</td></tr>
+    const p2Rows = LESSON_DATA.vocab.map((x, idx) => `
+      <tr><td>${idx + 1}</td><td class="kr"><strong>${x.korean}</strong></td><td>${x.meaning}</td><td>${x.groupLabel}</td></tr>
     `).join("");
 
-    const p3Rows = LESSON_DATA.pastVerbs.map(x => `
-      <tr><td>${x.id}</td><td class="kr">${x.base}</td><td class="kr"><strong>${x.past}</strong></td><td>${x.meaning} (${x.note})</td></tr>
+    const p3Rows = LESSON_DATA.grammar.map((x, idx) => `
+      <tr><td>${idx + 1}</td><td class="kr">${x.promptVi}</td><td class="kr"><strong>${x.korean}</strong><br/><span class="muted-text">${x.note}</span></td></tr>
     `).join("");
 
-    const p4Rows = LESSON_DATA.reading.map(x => `
+    const p4Rows = LESSON_DATA.particles.map(x => `
+      <tr><td>${x.id}</td><td class="kr">${x.sentence}</td><td><strong>${x.answer}</strong></td><td>${x.explanation}</td></tr>
+    `).join("");
+
+    const p5Rows = LESSON_DATA.reading.map(x => `
       <tr><td>${x.id}</td><td class="kr"><strong>${x.options[x.correctIndex]}</strong></td><td>${x.explanation}</td></tr>
     `).join("");
 
@@ -996,7 +1072,7 @@
       <div class="card">
         <div class="summary-header">
           <div>
-            <h2 style="margin:0">Bảng Tổng Hợp Đáp Án Bài 5</h2>
+            <h2 style="margin:0">Bảng Tổng Hợp Đáp Án Bài 5: <span class="kr">날짜와 요일</span></h2>
             <p class="muted-text" style="margin:0.25rem 0 0">Chiếu toàn màn hình TV để học viên chụp ảnh hoặc tải file PDF lưu về máy.</p>
           </div>
           <a class="btn btn-accent btn-large" href="${LESSON_DATA.meta.pdfPath}" download="Dap_an_Bai_5_EPS.pdf" target="_blank">
@@ -1005,41 +1081,51 @@
         </div>
 
         <div class="summary-section">
-          <h3>Phần 1: Luyện Nghe Ngày &amp; Tháng (12 câu)</h3>
+          <h3>Phần 1: Luyện Nghe Thứ, Ngày &amp; Tháng (12 câu)</h3>
           <div class="table-wrap">
             <table class="ans-table">
-              <thead><tr><th>Câu</th><th>Đáp án</th><th>Phiên âm</th><th>Giải thích</th></tr></thead>
+              <thead><tr><th>Câu</th><th>Đáp án đúng</th><th>Giải thích</th></tr></thead>
               <tbody>${p1Rows}</tbody>
             </table>
           </div>
         </div>
 
         <div class="summary-section">
-          <h3>Phần 2: Bẫy Tiểu Từ '에' (14 câu)</h3>
+          <h3>Phần 2: Từ Vựng Thứ, Ngày Tháng &amp; Từ EPS (${LESSON_DATA.vocab.length} thẻ)</h3>
           <div class="table-wrap">
             <table class="ans-table">
-              <thead><tr><th>Câu</th><th>Câu hỏi</th><th>Đáp án</th><th>Giải thích</th></tr></thead>
+              <thead><tr><th>STT</th><th>Tiếng Hàn</th><th>Nghĩa tiếng Việt</th><th>Nhóm</th></tr></thead>
               <tbody>${p2Rows}</tbody>
             </table>
           </div>
         </div>
 
         <div class="summary-section">
-          <h3>Phần 3: Chia Thì Quá Khứ '-았/었-' (${LESSON_DATA.pastVerbs.length} động từ)</h3>
+          <h3>Phần 3: Flashcard Chia Thì Quá Khứ '-았어요 / -었어요 / -했어요' (${LESSON_DATA.grammar.length} thẻ)</h3>
           <div class="table-wrap">
             <table class="ans-table">
-              <thead><tr><th>STT</th><th>Nguyên thể</th><th>Quá khứ</th><th>Nghĩa &amp; Quy tắc</th></tr></thead>
+              <thead><tr><th>STT</th><th>Động từ gốc</th><th>Dạng quá khứ &amp; Giải thích</th></tr></thead>
               <tbody>${p3Rows}</tbody>
             </table>
           </div>
         </div>
 
         <div class="summary-section">
-          <h3>Phần 4: Thi Thử Đọc Hiểu EPS-TOPIK (8 câu)</h3>
+          <h3>Phần 4: Bẫy Tiểu Từ Thời Gian '에' (14 câu)</h3>
+          <div class="table-wrap">
+            <table class="ans-table">
+              <thead><tr><th>Câu</th><th>Câu hỏi</th><th>Đáp án</th><th>Giải thích</th></tr></thead>
+              <tbody>${p4Rows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="summary-section">
+          <h3>Phần 5: Thi Thử Đọc Hiểu EPS-TOPIK (8 câu)</h3>
           <div class="table-wrap">
             <table class="ans-table">
               <thead><tr><th>Câu</th><th>Đáp án đúng</th><th>Giải thích</th></tr></thead>
-              <tbody>${p4Rows}</tbody>
+              <tbody>${p5Rows}</tbody>
             </table>
           </div>
         </div>
@@ -1114,21 +1200,37 @@
     const action = actionEl.dataset.action;
     const tab = state.activeTab;
 
-    if (tab === "past") {
-      const st = state.past;
-      const filtered = st.branch === "all"
-        ? LESSON_DATA.pastVerbs
-        : LESSON_DATA.pastVerbs.filter(v => String(v.branch) === String(st.branch));
+    if (tab === "vocab") {
+      const st = state.vocab;
+      const filtered = st.group === "all"
+        ? LESSON_DATA.vocab
+        : LESSON_DATA.vocab.filter(v => v.group === st.group);
 
-      if (action === "fc-filter") { st.branch = actionEl.dataset.branch; st.idx = 0; st.flipped = false; }
-      else if (action === "fc-jump") { st.idx = Number(actionEl.dataset.idx); st.flipped = false; }
-      else if (action === "fc-flip") { st.flipped = !st.flipped; }
-      else if (action === "fc-prev") { st.idx = (st.idx - 1 + filtered.length) % filtered.length; st.flipped = false; }
-      else if (action === "fc-next") { st.idx = (st.idx + 1) % filtered.length; st.flipped = false; }
+      if (action === "vc-filter") { st.group = actionEl.dataset.group; st.idx = 0; st.flipped = false; }
+      else if (action === "vc-jump") { st.idx = Number(actionEl.dataset.idx); st.flipped = false; }
+      else if (action === "vc-flip") { st.flipped = !st.flipped; }
+      else if (action === "vc-prev") { st.idx = (st.idx - 1 + filtered.length) % filtered.length; st.flipped = false; }
+      else if (action === "vc-next") { st.idx = (st.idx + 1) % filtered.length; st.flipped = false; }
       render();
       return;
     }
 
+    if (tab === "grammar") {
+      const st = state.grammar;
+      const filtered = st.branch === "all"
+        ? LESSON_DATA.grammar
+        : LESSON_DATA.grammar.filter(g => g.branch === st.branch);
+
+      if (action === "gr-filter") { st.branch = actionEl.dataset.branch; st.idx = 0; st.flipped = false; }
+      else if (action === "gr-jump") { st.idx = Number(actionEl.dataset.idx); st.flipped = false; }
+      else if (action === "gr-flip") { st.flipped = !st.flipped; }
+      else if (action === "gr-prev") { st.idx = (st.idx - 1 + filtered.length) % filtered.length; st.flipped = false; }
+      else if (action === "gr-next") { st.idx = (st.idx + 1) % filtered.length; st.flipped = false; }
+      render();
+      return;
+    }
+
+    if (!["listening", "particles", "reading"].includes(tab)) return;
     const st = state[tab];
     const items = getQuizConfig(tab).items;
 
@@ -1163,8 +1265,11 @@
 
     if (e.code === "Space") {
       e.preventDefault();
-      if (state.activeTab === "past") {
-        state.past.flipped = !state.past.flipped;
+      if (state.activeTab === "vocab") {
+        state.vocab.flipped = !state.vocab.flipped;
+        render();
+      } else if (state.activeTab === "grammar") {
+        state.grammar.flipped = !state.grammar.flipped;
         render();
       } else if (["listening", "particles", "reading"].includes(state.activeTab)) {
         const st = state[state.activeTab];
@@ -1175,12 +1280,19 @@
         render();
       }
     } else if (e.code === "ArrowRight") {
-      if (state.activeTab === "past") {
-        const filtered = state.past.branch === "all"
-          ? LESSON_DATA.pastVerbs
-          : LESSON_DATA.pastVerbs.filter(v => String(v.branch) === String(state.past.branch));
-        state.past.idx = (state.past.idx + 1) % filtered.length;
-        state.past.flipped = false;
+      if (state.activeTab === "vocab") {
+        const filtered = state.vocab.group === "all"
+          ? LESSON_DATA.vocab
+          : LESSON_DATA.vocab.filter(v => v.group === state.vocab.group);
+        state.vocab.idx = (state.vocab.idx + 1) % filtered.length;
+        state.vocab.flipped = false;
+        render();
+      } else if (state.activeTab === "grammar") {
+        const filtered = state.grammar.branch === "all"
+          ? LESSON_DATA.grammar
+          : LESSON_DATA.grammar.filter(g => g.branch === state.grammar.branch);
+        state.grammar.idx = (state.grammar.idx + 1) % filtered.length;
+        state.grammar.flipped = false;
         render();
       } else if (["listening", "particles", "reading"].includes(state.activeTab)) {
         const items = getQuizConfig(state.activeTab).items;
@@ -1190,12 +1302,19 @@
         render();
       }
     } else if (e.code === "ArrowLeft") {
-      if (state.activeTab === "past") {
-        const filtered = state.past.branch === "all"
-          ? LESSON_DATA.pastVerbs
-          : LESSON_DATA.pastVerbs.filter(v => String(v.branch) === String(state.past.branch));
-        state.past.idx = (state.past.idx - 1 + filtered.length) % filtered.length;
-        state.past.flipped = false;
+      if (state.activeTab === "vocab") {
+        const filtered = state.vocab.group === "all"
+          ? LESSON_DATA.vocab
+          : LESSON_DATA.vocab.filter(v => v.group === state.vocab.group);
+        state.vocab.idx = (state.vocab.idx - 1 + filtered.length) % filtered.length;
+        state.vocab.flipped = false;
+        render();
+      } else if (state.activeTab === "grammar") {
+        const filtered = state.grammar.branch === "all"
+          ? LESSON_DATA.grammar
+          : LESSON_DATA.grammar.filter(g => g.branch === state.grammar.branch);
+        state.grammar.idx = (state.grammar.idx - 1 + filtered.length) % filtered.length;
+        state.grammar.flipped = false;
         render();
       } else if (["listening", "particles", "reading"].includes(state.activeTab)) {
         const items = getQuizConfig(state.activeTab).items;

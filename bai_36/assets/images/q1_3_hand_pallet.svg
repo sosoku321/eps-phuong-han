@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#ffffff"/>
+  <!-- Shadow -->
+  <ellipse cx="205" cy="318" rx="135" ry="16" fill="#e2e8f0" opacity="0.65"/>
+
+  <!-- Far fork -->
+  <g stroke="#2c323b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Far fork underside / side -->
+    <polygon points="108,242 260,208 260,226 108,262" fill="#8ea3b8"/>
+    <!-- Far fork top -->
+    <polygon points="82,232 232,198 260,208 108,242" fill="#6d99c0"/>
+    <!-- Far front roller -->
+    <circle cx="110" cy="264" r="10" fill="#525a66"/>
+    <circle cx="110" cy="264" r="4.5" fill="#ee8c3e" stroke-width="2"/>
+
+    <!-- Crossbar connecting forks -->
+    <polygon points="222,222 288,246 288,268 222,244" fill="#5280a8"/>
+
+    <!-- Near fork underside / side -->
+    <polygon points="150,278 300,242 300,260 150,298" fill="#5280a8"/>
+    <!-- Near fork top -->
+    <polygon points="122,266 274,230 300,242 150,278" fill="#6d99c0"/>
+    <!-- Near fork tip bevel -->
+    <polygon points="122,266 150,278 150,298 122,284" fill="#4a7094"/>
+    <!-- Near front roller -->
+    <circle cx="148" cy="298" r="11" fill="#525a66"/>
+    <circle cx="148" cy="298" r="5" fill="#ee8c3e" stroke-width="2"/>
+
+    <!-- Back vertical apron / shoulder -->
+    <path d="M236,204 L286,222 L286,266 L236,248 Z" fill="#6392bc"/>
+    <rect x="256" y="218" width="28" height="44" rx="4" fill="#ee8c3e"/>
+
+    <!-- Rear steering wheels -->
+    <ellipse cx="278" cy="284" rx="18" ry="22" fill="#4a525d"/>
+    <ellipse cx="278" cy="284" rx="10" ry="12" fill="#ee8c3e"/>
+    <ellipse cx="278" cy="284" rx="4" ry="5" fill="#c8d3de" stroke-width="2"/>
+    <ellipse cx="312" cy="276" rx="16" ry="20" fill="#3a414a"/>
+    <ellipse cx="312" cy="276" rx="8" ry="10" fill="#d97a2b"/>
+
+    <!-- Hydraulic pump housing -->
+    <rect x="275" y="196" width="28" height="62" rx="6" fill="#6392bc"/>
+    <rect x="281" y="174" width="16" height="28" rx="4" fill="#c8d3de"/>
+    <!-- Pump orange collar -->
+    <rect x="274" y="220" width="30" height="10" rx="3" fill="#ee8c3e"/>
+    <!-- Base pivot bracket -->
+    <path d="M270,250 L308,250 L314,274 L264,274 Z" fill="#5280a8"/>
+
+    <!-- Handle shaft angled slightly back -->
+    <path d="M289,180 L316,96 L326,99 L299,183 Z" fill="#c8d3de"/>
+
+    <!-- Triangular T-handle grip -->
+    <path d="M300,72 L346,84 L322,110 Z" fill="none" stroke="#2c323b" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M300,72 L346,84 L322,110 Z" fill="none" stroke="#5280a8" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- Dark rubber top grip bar -->
+    <line x1="300" y1="72" x2="346" y2="84" stroke="#4a525d" stroke-width="11" stroke-linecap="round"/>
+    <line x1="300" y1="72" x2="346" y2="84" stroke="#646e7a" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <!-- Release lever inside handle -->
+    <line x1="316" y1="88" x2="332" y2="92" stroke="#ee8c3e" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+</svg>

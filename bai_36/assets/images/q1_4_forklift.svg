@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#ffffff"/>
+  <!-- Shadow -->
+  <ellipse cx="200" cy="322" rx="145" ry="18" fill="#e2e8f0" opacity="0.65"/>
+
+  <g stroke="#2c323b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Far steel fork -->
+    <path d="M58,292 L138,292 L138,236 L148,236 L148,302 L58,302 Z" fill="#8ea3b8"/>
+
+    <!-- Far wheels -->
+    <circle cx="176" cy="296" r="24" fill="#3a414a"/>
+    <circle cx="290" cy="298" r="19" fill="#3a414a"/>
+
+    <!-- Tall vertical mast (back rail + inner rail) -->
+    <rect x="132" y="76" width="16" height="226" rx="3" fill="#c8d3de"/>
+    <rect x="148" y="92" width="14" height="210" rx="3" fill="#646e7a"/>
+    <!-- Mast crossbars -->
+    <rect x="132" y="102" width="30" height="8" rx="2" fill="#5280a8"/>
+    <rect x="132" y="168" width="30" height="8" rx="2" fill="#5280a8"/>
+    <rect x="132" y="232" width="30" height="8" rx="2" fill="#5280a8"/>
+    <!-- Hydraulic lift cylinder -->
+    <rect x="140" y="128" width="8" height="140" fill="#a0b0c0" stroke-width="2.5"/>
+
+    <!-- Load backrest & fork carriage -->
+    <rect x="116" y="216" width="22" height="72" rx="2" fill="#525a66"/>
+    <!-- Near steel fork -->
+    <path d="M44,304 L126,304 L126,248 L138,248 L138,314 L44,314 Z" fill="#c8d3de"/>
+
+    <!-- Driver seat -->
+    <path d="M236,184 L268,184 L274,218 L236,218 Z" fill="#4a525d"/>
+    <rect x="218" y="214" width="52" height="16" rx="5" fill="#4a525d"/>
+
+    <!-- Steering column & wheel -->
+    <line x1="184" y1="224" x2="206" y2="180" stroke="#4a525d" stroke-width="7"/>
+    <line x1="194" y1="176" x2="218" y2="184" stroke="#2c323b" stroke-width="6"/>
+
+    <!-- Overhead protective cage (ROPS) -->
+    <path d="M168,218 L184,104 L288,104 L306,204" fill="none" stroke="#4a525d" stroke-width="11"/>
+    <path d="M168,218 L184,104 L288,104 L306,204" fill="none" stroke="#646e7a" stroke-width="4.5"/>
+    <!-- Top roof grill bars -->
+    <line x1="210" y1="104" x2="210" y2="112" stroke="#4a525d" stroke-width="5"/>
+    <line x1="238" y1="104" x2="238" y2="112" stroke="#4a525d" stroke-width="5"/>
+    <line x1="264" y1="104" x2="264" y2="112" stroke="#4a525d" stroke-width="5"/>
+    <!-- Warning beacon light on roof -->
+    <rect x="270" y="88" width="14" height="16" rx="4" fill="#ee8c3e"/>
+
+    <!-- Main body / chassis -->
+    <path d="M160,218 L216,218 L224,234 L274,234 L284,200 L318,200 C334,200 342,216 342,238 L342,286 C342,294 334,298 326,298 L160,298 Z" fill="#6392bc"/>
+    <!-- Orange safety stripe on body -->
+    <path d="M278,246 L340,246 L340,264 L272,264 Z" fill="#ee8c3e"/>
+    <!-- Engine vent louvers -->
+    <line x1="292" y1="216" x2="322" y2="216" stroke="#2c323b" stroke-width="3"/>
+    <line x1="292" y1="226" x2="322" y2="226" stroke="#2c323b" stroke-width="3"/>
+    <line x1="292" y1="236" x2="322" y2="236" stroke="#2c323b" stroke-width="3"/>
+    <!-- Footstep cutout -->
+    <rect x="192" y="256" width="54" height="24" rx="4" fill="#5280a8"/>
+
+    <!-- Near big front drive wheel -->
+    <circle cx="170" cy="296" r="30" fill="#4a525d"/>
+    <circle cx="170" cy="296" r="18" fill="#525a66"/>
+    <circle cx="170" cy="296" r="11" fill="#ee8c3e"/>
+    <circle cx="170" cy="296" r="5" fill="#c8d3de" stroke-width="2"/>
+
+    <!-- Near smaller rear steering wheel -->
+    <circle cx="304" cy="298" r="23" fill="#4a525d"/>
+    <circle cx="304" cy="298" r="13" fill="#525a66"/>
+    <circle cx="304" cy="298" r="8" fill="#ee8c3e"/>
+    <circle cx="304" cy="298" r="3.5" fill="#c8d3de" stroke-width="2"/>
+
+    <!-- Headlight -->
+    <rect x="164" y="132" width="12" height="10" rx="2" fill="#facc15"/>
+  </g>
+</svg>

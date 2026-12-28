@@ -367,11 +367,17 @@
   // =========================================================
   const globalAudio = new Audio();
 
+  function getSavedSpeed() {
+    const raw = Number(localStorage.getItem("bai6_audio_speed"));
+    return [1.0, 1.15, 1.3].includes(raw) ? raw : 1.15;
+  }
+
   function playAudio(src) {
     if (!src) return;
     globalAudio.pause();
     globalAudio.currentTime = 0;
     globalAudio.src = src;
+    globalAudio.playbackRate = state.audioSpeed || 1.15;
     globalAudio.play().catch(() => {
       // Bỏ qua lỗi autoplay nếu trình duyệt chặn
     });
@@ -408,6 +414,7 @@
     mode: initialMode,
     activeTab: "clock",
     fontSize: Number(localStorage.getItem("bai6_font_size")) || 18,
+    audioSpeed: getSavedSpeed(),
     roomId: getRoomId(),
     studentDevice: getStudentDevice(),
     mqttClient: null,
@@ -429,7 +436,7 @@
       quizAnswers: {},
       quizFinished: false
     },
-    grammar: { branch: "all", idx: 0, flipped: false },
+    grammar: { branch: "all", idx: 0, flipped: false, blindMode: false },
     particles: { tvIdx: 0, tvRevealed: false, queue: null, pos: 0, answers: {}, finished: false },
     reading: { tvIdx: 0, tvRevealed: false, queue: null, pos: 0, answers: {}, finished: false, showHelper: false }
   };
@@ -1230,8 +1237,9 @@
       <div class="branch-filters">${filtersHtml}</div>
       <div class="tv-grid">
         <div class="card">
-          <div class="progress-bar-wrap">
+          <div class="progress-bar-wrap" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <span class="progress-pill">Thẻ ${st.idx + 1} / ${filtered.length}</span>
+            <button class="btn btn-outline btn-blind ${st.blindMode ? "active" : ""}" type="button" data-action="toggle-grammar-blind">${st.blindMode ? "👁 Hiện chữ gợi ý" : "🙈 Ẩn mặt chữ, chỉ nghe"}</button>
           </div>
 
           <div class="flashcard branch-${item.branchColor}" data-action="gr-flip">
@@ -1241,7 +1249,7 @@
                 ? `<div class="fc-word-pair kr">${item.statement} / ${item.question}</div>
                    <div class="fc-meaning">${item.base} (${item.meaning})</div>
                    <div class="fc-note">${item.note}</div>`
-                : `<div class="fc-word-main kr">${item.base}</div>
+                : st.blindMode ? `<div class="fc-word-main">🎧 Chỉ nghe audio</div><div class="fc-tap-hint">👆 Nghe rồi nói lại câu hoàn chỉnh, chạm thẻ (hoặc Space) để xem đáp án</div>` : `<div class="fc-word-main kr">${item.base}</div>
                    <div class="fc-meaning" style="margin-bottom:0.4rem">(${item.meaning})</div>
                    <div class="fc-tap-hint">👆 Chạm vào thẻ (hoặc Space) để xem dạng trang trọng</div>`
               }
@@ -1463,6 +1471,7 @@
         : LESSON_DATA.grammar.filter(g => String(g.branch) === String(st.branch));
 
       if (action === "gr-filter") { st.branch = actionEl.dataset.branch; st.idx = 0; st.flipped = false; }
+      else if (action === "toggle-grammar-blind") { st.blindMode = !st.blindMode; }
       else if (action === "gr-jump") { st.idx = Number(actionEl.dataset.idx); st.flipped = false; }
       else if (action === "gr-flip") { st.flipped = !st.flipped; }
       else if (action === "gr-prev") { st.idx = (st.idx - 1 + filtered.length) % filtered.length; st.flipped = false; }
@@ -1476,6 +1485,7 @@
     const items = getQuizConfig(tab).items;
 
     if (action === "toggle-reading-helper") { state.reading.showHelper = !state.reading.showHelper; }
+    else if (action === "toggle-listening-blind" && state.listening) { state.listening.blindMode = !state.listening.blindMode; }
     else if (action === "tv-prev") { st.tvIdx = (st.tvIdx - 1 + items.length) % items.length; st.tvRevealed = false; }
     else if (action === "tv-next") { st.tvIdx = (st.tvIdx + 1) % items.length; st.tvRevealed = false; }
     else if (action === "tv-jump") { st.tvIdx = Number(actionEl.dataset.idx); st.tvRevealed = false; }
@@ -1568,6 +1578,20 @@
   });
 
   // Khởi chạy
+  const speedBtns = document.querySelectorAll(".btn-speed");
+  function syncSpeedButtons() {
+    speedBtns.forEach(btn => btn.classList.toggle("active", Number(btn.dataset.speed) === state.audioSpeed));
+  }
+  speedBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.audioSpeed = Number(btn.dataset.speed) || 1.15;
+      localStorage.setItem("bai6_audio_speed", String(state.audioSpeed));
+      if (!globalAudio.paused) globalAudio.playbackRate = state.audioSpeed;
+      syncSpeedButtons();
+      render();
+    });
+  });
+  syncSpeedButtons();
   applyFontSize();
   applyMode();
   initMqtt();

@@ -1079,3 +1079,46 @@ table.ans-table th {
     height: 80px;
   }
 }
+
+/* Audio Speed & Blind Listening Controls */
+.speed-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.18rem;
+}
+
+.btn-speed {
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+}
+
+.btn-speed:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.btn-speed.active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.btn-blind {
+  font-size: 0.86rem;
+  padding: 0.38rem 0.78rem;
+}
+
+.btn-blind.active {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #c2410c;
+}

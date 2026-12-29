@@ -168,6 +168,8 @@
       border-radius: 10px;
       background: var(--surface-subtle);
       color: var(--text);
+      max-width: 100%;
+      min-width: 0;
     }
 
     textarea {
@@ -353,6 +355,7 @@
       </div>
 
       <div class="topbar-right">
+        <button id="btn-open-qr" class="btn-top" type="button">📱 Mã QR</button>
         <button id="btn-font-dec" class="btn-top" type="button">A-</button>
         <button id="btn-font-inc" class="btn-top" type="button">A+</button>
         <button id="btn-open-config" class="btn-top" type="button">⚙️ Cài đặt kết nối</button>
@@ -388,6 +391,30 @@
         <button id="btn-close-config" class="btn btn-outline" type="button">Đóng</button>
       </div>
       <div id="config-status"></div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div id="qr-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width:420px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;">
+        <h2 style="margin:0;font-size:1.1rem;">📱 Quét mã QR vào Kiểm tra</h2>
+        <button id="btn-close-qr" class="btn btn-outline" style="padding:0.25rem 0.6rem;" type="button">✕</button>
+      </div>
+      <div style="display:flex;justify-content:center;padding:0.75rem;background:#fff;border:1px solid #cbd5e1;border-radius:12px;">
+        <canvas id="qr-canvas" width="260" height="260"></canvas>
+      </div>
+      <p id="qr-url-preview" style="font-size:0.82rem;color:#475569;word-break:break-all;margin:0.65rem 0 0;"></p>
+      <div id="qr-file-config" style="display:none;text-align:left;margin-top:0.75rem;">
+        <label style="font-size:0.84rem;font-weight:700;color:#475569;display:block;margin-bottom:0.3rem;">
+          Bạn đang mở file trực tiếp (file://). Dán link online GitHub Pages để học viên quét được trên điện thoại:
+        </label>
+        <div style="display:flex;gap:0.4rem;">
+          <input id="input-qr-url" type="url" style="flex:1;" placeholder="https://sosoku321.github.io/eps-phuong-han/kiem-tra.html" />
+          <button id="btn-save-qr-url" class="btn btn-primary" type="button">Lưu</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -428,6 +455,9 @@
       const globalAudio = new Audio();
       let audioSpeed = 1.15;
       let zoom = 1;
+      let autoRefreshTimer = null;
+      let examTimer = null;
+      let statusPollTimer = null;
 
       const state = {
         tab: "student", // "student" | "teacher"
@@ -439,12 +469,38 @@
         answers: {},
         submitting: false,
         submittedResult: null,
+        secondsLeft: 0,
         teacherPin: localStorage.getItem(STORAGE_KEYS.teacherPin) || "",
         teacherExams: [],
+        examListFilter: "Mở", // "Mở" | "Đóng" | "all"
         selectedResult: null,
+        scoreSort: "default", // "default" | "asc" | "desc"
+        filterWeakOnly: false,
+        autoRefresh: false,
         tvQuestion: null,
         tvRevealed: false
       };
+
+      function stopAutoRefresh() {
+        if (autoRefreshTimer) {
+          clearInterval(autoRefreshTimer);
+          autoRefreshTimer = null;
+        }
+      }
+
+      function syncAutoRefresh() {
+        stopAutoRefresh();
+        if (state.autoRefresh && state.tab === "teacher" && state.selectedResult && state.teacherPin) {
+          const maDe = state.selectedResult.maDe;
+          autoRefreshTimer = setInterval(function () {
+            if (!state.autoRefresh || state.tab !== "teacher" || !state.selectedResult || state.selectedResult.maDe !== maDe) {
+              stopAutoRefresh();
+              return;
+            }
+            loadExamResults(maDe, true);
+          }, 15000);
+        }
+      }
 
       function getApiUrl() {
         return (localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL || "").trim();
@@ -472,6 +528,30 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
+      }
+
+      function formatFriendlyDate(val, includeTime) {
+        if (!val) return "";
+        const s = String(val).trim();
+        // Already dd/MM/yyyy or dd/MM/yyyy HH:mm
+        if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) return s;
+        // yyyy-MM-dd or yyyy-MM-dd HH:mm:ss
+        const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+        if (iso) {
+          const base = iso[3] + "/" + iso[2] + "/" + iso[1];
+          return includeTime && iso[4] ? base + " " + iso[4] + ":" + iso[5] : base;
+        }
+        // Fallback for JS Date strings like "Tue Dec 29 2026 23:29:31 GMT+0700 (...)"
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          const dd = String(parsed.getDate()).padStart(2, "0");
+          const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+          const yyyy = parsed.getFullYear();
+          const hh = String(parsed.getHours()).padStart(2, "0");
+          const mi = String(parsed.getMinutes()).padStart(2, "0");
+          return includeTime ? dd + "/" + mm + "/" + yyyy + " " + hh + ":" + mi : dd + "/" + mm + "/" + yyyy;
+        }
+        return s;
       }
 
       function stopAudio() {
@@ -576,6 +656,87 @@
 
       function draftKey(maDe, userId) {
         return "eps_kt_draft_" + maDe + "_" + userId;
+      }
+
+      function deadlineKey(maDe, userId) {
+        return "eps_kt_deadline_" + maDe + "_" + userId;
+      }
+
+      function stopExamTimer() {
+        if (examTimer) {
+          clearInterval(examTimer);
+          examTimer = null;
+        }
+      }
+
+      function stopStatusPoll() {
+        if (statusPollTimer) {
+          clearInterval(statusPollTimer);
+          statusPollTimer = null;
+        }
+      }
+
+      function startStatusPoll(ex) {
+        stopStatusPoll();
+        if (!ex || !getApiUrl()) return;
+        const maDe = ex.maDe;
+        statusPollTimer = setInterval(async function () {
+          if (!state.currentExam || state.currentExam.maDe !== maDe || state.submittedResult || state.submitting) {
+            stopStatusPoll();
+            return;
+          }
+          try {
+            const res = await apiGet({ action: "getExamStatus", maDe });
+            if (res && res.ok && res.status === "Đóng") {
+              stopStatusPoll();
+              stopExamTimer();
+              submitCurrentExam(true, true);
+            }
+          } catch (_) {}
+        }, 10000);
+      }
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+      }
+
+      function startExamTimerIfNeeded(ex) {
+        stopExamTimer();
+        const mins = Number(ex && ex.data && ex.data.timeLimitMinutes) || 0;
+        if (mins <= 0) {
+          state.secondsLeft = 0;
+          return;
+        }
+        const key = deadlineKey(ex.maDe, state.user.userId);
+        let deadline = Number(localStorage.getItem(key)) || 0;
+        if (!deadline) {
+          deadline = Date.now() + mins * 60 * 1000;
+          try { localStorage.setItem(key, String(deadline)); } catch (_) {}
+        }
+        const update = function () {
+          const left = Math.ceil((deadline - Date.now()) / 1000);
+          state.secondsLeft = Math.max(0, left);
+          const el = document.getElementById("kt-timer-pill");
+          if (el) {
+            el.textContent = "⏱ " + formatClock(state.secondsLeft);
+            if (state.secondsLeft <= 60) {
+              el.style.background = "#fee2e2";
+              el.style.borderColor = "#ef4444";
+              el.style.color = "#991b1b";
+            }
+          }
+          if (left <= 0) {
+            stopExamTimer();
+            if (state.currentExam && !state.submittedResult && !state.submitting) {
+              submitCurrentExam(true);
+            }
+          }
+        };
+        update();
+        examTimer = setInterval(update, 1000);
       }
 
       // Pending offline submissions queue
@@ -726,13 +887,14 @@
           ? state.activeExams
               .map(function (ex, idx) {
                 const qLen = ex.data && Array.isArray(ex.data.questions) ? ex.data.questions.length : 0;
+                const mins = Number(ex.data && ex.data.timeLimitMinutes) || 0;
                 return (
                   '<div class="exam-card">' +
                   "<div>" +
                   '<span class="badge badge-open">Đang mở</span> ' +
                   '<span class="badge">' + escapeHtml(ex.maDe) + "</span>" +
                   '<h3 style="margin:0.35rem 0 0.1rem;">' + escapeHtml(ex.tieuDe) + "</h3>" +
-                  '<div style="font-size:0.86rem;color:#475569;">' + qLen + " câu • Ngày " + escapeHtml(ex.ngay) + "</div>" +
+                  '<div style="font-size:0.86rem;color:#475569;">' + qLen + " câu • Ngày " + escapeHtml(formatFriendlyDate(ex.ngay, false)) + (mins > 0 ? " • ⏱ " + mins + " phút" : "") + "</div>" +
                   "</div>" +
                   '<button class="btn btn-accent" data-start-exam="' + idx + '" type="button">Làm bài ngay →</button>' +
                   "</div>"
@@ -782,6 +944,8 @@
             state.examIndex = 0;
             state.submittedResult = null;
             state.answers = loadJson(draftKey(ex.maDe, state.user.userId), {});
+            startExamTimerIfNeeded(ex);
+            startStatusPoll(ex);
             render();
           });
         });
@@ -808,16 +972,30 @@
           q.type === "listening" || q.audio || q.transcript
             ? '<div class="audio-bar">' +
               '<button id="btn-play-kt-audio" class="btn btn-primary" type="button">🔊 Nghe câu hỏi</button>' +
-              '<span style="font-size:0.84rem;color:#1e3a8a;">Tốc độ: ' + audioSpeed + "x</span>" +
+              '<div style="display:inline-flex;gap:0.25rem;align-items:center;">' +
+              [1.0, 1.15, 1.3]
+                .map(function (sp) {
+                  return (
+                    '<button class="btn ' + (audioSpeed === sp ? "btn-accent" : "btn-outline") + '" style="padding:0.28rem 0.55rem;font-size:0.82rem;" data-kt-speed="' + sp + '" type="button">' +
+                    sp + "x</button>"
+                  );
+                })
+                .join("") +
+              "</div>" +
               "</div>"
             : "";
 
         viewRoot.innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">' +
           '<button id="btn-exit-exam" class="btn btn-outline" type="button">← Quay lại danh sách đề</button>' +
+          '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+          (state.secondsLeft > 0 || (Number(ex.data && ex.data.timeLimitMinutes) || 0) > 0
+            ? '<span id="kt-timer-pill" style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-weight:700;padding:0.4rem 0.75rem;border-radius:999px;font-size:0.9rem;">⏱ ' + formatClock(state.secondsLeft) + "</span>"
+            : "") +
           '<button id="btn-submit-kt" class="btn btn-green" type="button"' + (state.submitting ? " disabled" : "") + ">" +
           (state.submitting ? "Đang nộp bài..." : "Nộp bài (" + answeredCount + "/" + qs.length + ")") +
           "</button>" +
+          "</div>" +
           "</div>" +
           '<article class="q-card">' +
           '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">' +
@@ -838,6 +1016,8 @@
 
         document.getElementById("btn-exit-exam").addEventListener("click", function () {
           stopAudio();
+          stopExamTimer();
+          stopStatusPoll();
           state.currentExam = null;
           render();
         });
@@ -848,6 +1028,14 @@
             playQuestionAudio(q);
           });
         }
+
+        viewRoot.querySelectorAll("[data-kt-speed]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            audioSpeed = parseFloat(b.getAttribute("data-kt-speed")) || 1.15;
+            if (!globalAudio.paused) globalAudio.playbackRate = audioSpeed;
+            render();
+          });
+        });
 
         viewRoot.querySelectorAll("[data-ans]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -871,21 +1059,25 @@
             state.examIndex++;
             render();
           } else {
-            submitCurrentExam();
+            submitCurrentExam(false);
           }
         });
 
-        document.getElementById("btn-submit-kt").addEventListener("click", submitCurrentExam);
+        document.getElementById("btn-submit-kt").addEventListener("click", function () {
+          submitCurrentExam(false);
+        });
       }
 
-      async function submitCurrentExam() {
+      async function submitCurrentExam(autoSubmit, forceCollected) {
         if (state.submitting) return;
         const ex = state.currentExam;
         const qs = ex.data.questions;
         const unanswered = qs.length - Object.keys(state.answers).length;
-        if (unanswered > 0 && !confirm("Bạn còn " + unanswered + " câu chưa chọn. Vẫn nộp bài?")) return;
+        if (!autoSubmit && unanswered > 0 && !confirm("Bạn còn " + unanswered + " câu chưa chọn. Vẫn nộp bài?")) return;
 
         stopAudio();
+        stopExamTimer();
+        stopStatusPoll();
         state.submitting = true;
         render();
 
@@ -911,8 +1103,10 @@
           const res = await apiPost(payload);
           if (res.ok) {
             localStorage.removeItem(draftKey(ex.maDe, state.user.userId));
+            localStorage.removeItem(deadlineKey(ex.maDe, state.user.userId));
             state.submittedResult = {
               savedOnline: true,
+              forceCollected: Boolean(forceCollected),
               score: res.score,
               total: res.total,
               percent: res.percent
@@ -972,6 +1166,9 @@
           '<section class="panel" style="text-align:center;">' +
           '<h2 style="margin:0;">Đã nộp bài: ' + escapeHtml(ex.tieuDe) + "</h2>" +
           '<div style="font-size:2.6rem;font-weight:700;color:#1d4ed8;margin:0.35rem 0;">' + r.score + " / " + r.total + " (" + r.percent + "%)</div>" +
+          (r.forceCollected
+            ? '<div class="alert alert-info">⏰ Giáo viên đã bấm thu bài cả lớp — bài của bạn đã được tự động nộp.</div>'
+            : "") +
           (r.savedOnline
             ? '<div class="alert alert-ok">✅ Đã lưu điểm vào Google Sheets của giáo viên!</div>'
             : '<div class="alert alert-warn">⚠️ ' + escapeHtml(r.error) + "</div>") +
@@ -1020,8 +1217,13 @@
           return;
         }
 
-        const examsListHtml = state.teacherExams.length
-          ? state.teacherExams
+        const visibleTeacherExams = state.teacherExams.filter(function (ex) {
+          return state.examListFilter === "all" || ex.status === state.examListFilter;
+        });
+
+        const examsListHtml = visibleTeacherExams.length
+          ? '<div style="max-height:360px;overflow-y:auto;padding-right:0.25rem;">' +
+            visibleTeacherExams
               .map(function (ex) {
                 const isOpen = ex.status === "Mở";
                 return (
@@ -1030,17 +1232,21 @@
                   '<span class="badge ' + (isOpen ? "badge-open" : "badge-closed") + '">' + escapeHtml(ex.status) + "</span> " +
                   '<span class="badge">' + escapeHtml(ex.maDe) + "</span>" +
                   '<div style="font-weight:700;margin-top:0.25rem;">' + escapeHtml(ex.tieuDe) + "</div>" +
-                  '<div style="font-size:0.84rem;color:#475569;">' + ex.questionCount + " câu • " + escapeHtml(ex.ngay) + "</div>" +
+                  '<div style="font-size:0.84rem;color:#475569;">' + ex.questionCount + " câu • " + escapeHtml(formatFriendlyDate(ex.ngay, false)) + "</div>" +
                   "</div>" +
                   '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">' +
                   '<button class="btn btn-primary" data-view-res="' + escapeHtml(ex.maDe) + '" type="button">📊 Xem điểm &amp; Sửa bài</button>' +
+                  (isOpen
+                    ? '<button class="btn btn-red" data-force-collect="' + escapeHtml(ex.maDe) + '" type="button">🛑 Thu bài cả lớp</button>'
+                    : "") +
                   '<button class="btn btn-outline" data-toggle-status="' + escapeHtml(ex.maDe) + '" data-next="' + (isOpen ? "Đóng" : "Mở") + '" type="button">' + (isOpen ? "Đóng đề" : "Mở lại đề") + "</button>" +
                   "</div>" +
                   "</div>"
                 );
               })
-              .join("")
-          : '<div class="alert alert-info">Chưa có đề nào được đăng. Dán JSON đề mới ở khung trên để mở đề cho lớp!</div>';
+              .join("") +
+            "</div>"
+          : '<div class="alert alert-info">Không có đề nào ở mục lọc này.</div>';
 
         const resultPanelHtml = state.selectedResult ? renderTeacherResultHtml(state.selectedResult) : "";
 
@@ -1054,24 +1260,39 @@
           '<div class="field"><label for="pub-code">Mã đề (không trùng) *</label><input id="pub-code" type="text" placeholder="Vd: B05_2812" /></div>' +
           '<div class="field"><label for="pub-title">Tiêu đề hiển thị *</label><input id="pub-title" type="text" placeholder="Vd: Trả bài Bài 5 (28/12)" /></div>' +
           "</div>" +
+          '<div class="field" style="max-width:280px;margin-bottom:0.75rem;">' +
+          '<label for="pub-timelimit">Giới hạn thời gian (phút, 0 = không giới hạn):</label>' +
+          '<input id="pub-timelimit" type="number" min="0" max="180" value="0" />' +
+          "</div>" +
           '<div class="field">' +
           '<label for="pub-json">Dán nội dung JSON đề thi vào đây:</label>' +
           '<textarea id="pub-json" placeholder=\'{"title":"Ôn tập Bài 5","questions":[...]}\'></textarea>' +
           "</div>" +
+          '<label style="display:inline-flex;align-items:center;gap:0.45rem;margin-top:0.65rem;font-size:0.9rem;font-weight:600;cursor:pointer;">' +
+          '<input id="pub-single-attempt" type="checkbox" checked />' +
+          'Mỗi học viên chỉ nộp 1 lần/đề (chặn nộp trùng để lấy đúng điểm lần đầu)' +
+          "</label>" +
           '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">' +
           '<button id="btn-check-json" class="btn btn-outline" type="button">🔍 Kiểm tra lỗi JSON</button>' +
           '<button id="btn-publish-exam" class="btn btn-accent" type="button">🚀 Mở đề cho lớp ngay</button>' +
           "</div>" +
           '<div id="pub-msg"></div>' +
           "</section>" +
+          resultPanelHtml +
           '<section class="panel">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">' +
-          '<h2 style="margin:0;">2. Danh sách đề đã tạo</h2>' +
+          '<h2 style="margin:0;">2. Danh sách đề đã tạo (' + visibleTeacherExams.length + "/" + state.teacherExams.length + ")</h2>" +
+          '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">' +
+          '<select id="sel-exam-filter" style="padding:0.35rem 0.55rem;font-size:0.86rem;">' +
+          '<option value="Mở">Chỉ đề Đang mở</option>' +
+          '<option value="Đóng">Chỉ đề Đã đóng</option>' +
+          '<option value="all">Tất cả đề</option>' +
+          "</select>" +
           '<button id="btn-refresh-t" class="btn btn-outline" type="button">🔄 Làm mới</button>' +
           "</div>" +
+          "</div>" +
           examsListHtml +
-          "</section>" +
-          resultPanelHtml;
+          "</section>";
 
         document.getElementById("btn-t-logout").addEventListener("click", function () {
           localStorage.removeItem(STORAGE_KEYS.teacherPin);
@@ -1098,6 +1319,10 @@
             return;
           }
           msg.innerHTML = '<div class="alert alert-info">Đang đăng đề lên Google Sheets...</div>';
+          const singleAttempt = document.getElementById("pub-single-attempt").checked;
+          const timeLimitMinutes = Math.max(0, parseInt(document.getElementById("pub-timelimit").value, 10) || 0);
+          v.data.singleAttempt = singleAttempt;
+          v.data.timeLimitMinutes = timeLimitMinutes;
           try {
             const res = await apiPost({
               action: "publishExam",
@@ -1120,6 +1345,15 @@
 
         document.getElementById("btn-refresh-t").addEventListener("click", refreshTeacherExams);
 
+        const selExamFilter = document.getElementById("sel-exam-filter");
+        if (selExamFilter) {
+          selExamFilter.value = state.examListFilter;
+          selExamFilter.addEventListener("change", function () {
+            state.examListFilter = selExamFilter.value;
+            render();
+          });
+        }
+
         viewRoot.querySelectorAll("[data-toggle-status]").forEach(function (b) {
           b.addEventListener("click", async function () {
             const maDe = b.getAttribute("data-toggle-status");
@@ -1128,6 +1362,24 @@
               const res = await apiPost({ action: "setExamStatus", pin: state.teacherPin, maDe, status });
               if (res.ok) refreshTeacherExams();
               else alert(res.error);
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+        });
+
+        viewRoot.querySelectorAll("[data-force-collect]").forEach(function (b) {
+          b.addEventListener("click", async function () {
+            const maDe = b.getAttribute("data-force-collect");
+            if (!confirm("Thu bài cả lớp cho đề " + maDe + "? Tất cả học viên đang làm sẽ tự động nộp bài trong vòng ~10 giây.")) return;
+            try {
+              const res = await apiPost({ action: "setExamStatus", pin: state.teacherPin, maDe, status: "Đóng", forceCollect: true });
+              if (res.ok) {
+                alert("Đã phát lệnh thu bài! Đợi khoảng 10–15 giây rồi bấm Cập nhật kết quả để nhận đủ bài nộp.");
+                refreshTeacherExams();
+              } else {
+                alert(res.error);
+              }
             } catch (err) {
               alert(err.message);
             }
@@ -1144,7 +1396,30 @@
           const btnReloadRes = document.getElementById("btn-reload-res");
           if (btnReloadRes) {
             btnReloadRes.addEventListener("click", function () {
-              loadExamResults(state.selectedResult.maDe);
+              loadExamResults(state.selectedResult.maDe, false);
+            });
+          }
+          const btnAutoRef = document.getElementById("btn-toggle-autorefresh");
+          if (btnAutoRef) {
+            btnAutoRef.addEventListener("click", function () {
+              state.autoRefresh = !state.autoRefresh;
+              syncAutoRefresh();
+              render();
+            });
+          }
+          const selSort = document.getElementById("sel-score-sort");
+          if (selSort) {
+            selSort.value = state.scoreSort;
+            selSort.addEventListener("change", function () {
+              state.scoreSort = selSort.value;
+              render();
+            });
+          }
+          const chkWeak = document.getElementById("chk-weak-only");
+          if (chkWeak) {
+            chkWeak.addEventListener("change", function () {
+              state.filterWeakOnly = chkWeak.checked;
+              render();
             });
           }
           viewRoot.querySelectorAll("[data-open-tv-q]").forEach(function (row) {
@@ -1155,7 +1430,65 @@
               renderTvModal(idx + 1);
             });
           });
+          viewRoot.querySelectorAll("[data-view-student]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const sIdx = parseInt(btn.getAttribute("data-view-student"), 10);
+              const st = (state.selectedResult.students || [])[sIdx];
+              if (st) renderStudentDetailModal(st);
+            });
+          });
         }
+      }
+
+      function renderStudentDetailModal(st) {
+        const qs = (state.selectedResult && state.selectedResult.examData && state.selectedResult.examData.questions) || [];
+        const ans = st.answers || {};
+        const hasDetails = Object.keys(ans).length > 0;
+
+        const itemsHtml = qs
+          .map(function (q, i) {
+            const rawChosen = ans[String(i)];
+            const chosenIdx = rawChosen !== undefined ? Number(rawChosen) : -1;
+            const ok = chosenIdx === Number(q.correctIndex);
+            const chosenLabel =
+              chosenIdx >= 0 && q.options && q.options[chosenIdx] !== undefined
+                ? escapeHtml(q.options[chosenIdx])
+                : "<em>Chưa chọn</em>";
+            const correctLabel =
+              q.options && q.options[q.correctIndex] !== undefined
+                ? escapeHtml(q.options[q.correctIndex])
+                : "";
+            return (
+              '<div class="panel" style="border-left:5px solid ' + (ok ? "#15803d" : "#dc2626") + ';padding:0.8rem 0.95rem;margin-bottom:0.65rem;">' +
+              '<strong>' + (ok ? "✅" : "❌") + " Câu " + (i + 1) + "</strong>" +
+              (q.prompt ? '<div class="kr" style="font-size:0.95rem;margin-top:0.2rem;">' + escapeHtml(q.prompt) + "</div>" : "") +
+              (q.passage ? '<div class="kr" style="font-size:0.92rem;color:#334155;margin-top:0.15rem;">' + escapeHtml(q.passage) + "</div>" : "") +
+              (q.transcript ? '<div style="font-size:0.9rem;margin-top:0.15rem;"><strong>Lời thoại:</strong> <span class="kr">' + escapeHtml(q.transcript) + "</span></div>" : "") +
+              '<div style="margin-top:0.25rem;"><strong>Học viên chọn:</strong> ' + chosenLabel + "</div>" +
+              '<div><strong>Đáp án đúng:</strong> <span style="color:#15803d;font-weight:700;">' + correctLabel + "</span></div>" +
+              (q.explanation ? '<div style="color:#475569;font-size:0.88rem;margin-top:0.2rem;">' + escapeHtml(q.explanation) + "</div>" : "") +
+              "</div>"
+            );
+          })
+          .join("");
+
+        tvModalBody.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">' +
+          "<div>" +
+          '<h2 style="margin:0;">Bài làm của: ' + escapeHtml(st.hoTen) + "</h2>" +
+          '<div style="font-size:0.88rem;color:#475569;">Lớp: ' + escapeHtml(st.lop) + " • Điểm: <strong>" + st.score + "/" + st.total + " (" + st.percent + "%)</strong> • " + escapeHtml(formatFriendlyDate(st.time, true)) + "</div>" +
+          "</div>" +
+          '<button id="btn-sd-close" class="btn btn-outline" type="button">Đóng</button>' +
+          "</div>" +
+          (hasDetails
+            ? itemsHtml
+            : '<div class="alert alert-warn">Bản Apps Script hiện tại chưa trả về chi tiết đáp án <code>answers</code>. Hãy cập nhật code Apps Script mới rồi Triển khai phiên bản mới (New version).</div>');
+
+        tvModal.classList.remove("hidden");
+        document.getElementById("btn-sd-close").addEventListener("click", function () {
+          stopAudio();
+          tvModal.classList.add("hidden");
+        });
       }
 
       function renderTeacherResultHtml(res) {
@@ -1175,32 +1508,60 @@
           })
           .join("");
 
-        const studentRows = (res.students || [])
+        let displayStudents = (res.students || []).slice();
+        if (state.filterWeakOnly) {
+          displayStudents = displayStudents.filter(function (st) { return st.percent < 60; });
+        }
+        if (state.scoreSort === "asc") {
+          displayStudents.sort(function (a, b) { return a.percent - b.percent; });
+        } else if (state.scoreSort === "desc") {
+          displayStudents.sort(function (a, b) { return b.percent - a.percent; });
+        }
+
+        const studentRows = displayStudents
           .map(function (st) {
+            const origIdx = (res.students || []).indexOf(st);
             return (
               "<tr>" +
               "<td>" + escapeHtml(st.hoTen) + "</td>" +
               "<td>" + escapeHtml(st.lop) + "</td>" +
-              "<td><strong>" + st.score + "/" + st.total + "</strong> (" + st.percent + "%)</td>" +
+              "<td><strong style='color:" + (st.percent < 60 ? "#dc2626" : st.percent >= 80 ? "#15803d" : "#b45309") + ";'>" + st.score + "/" + st.total + "</strong> (" + st.percent + "%)</td>" +
               "<td>" + escapeHtml(st.wrongIds || "—") + "</td>" +
-              "<td>" + escapeHtml(st.time) + "</td>" +
+              "<td>" + escapeHtml(formatFriendlyDate(st.time, true)) + "</td>" +
+              '<td><button class="btn btn-outline" style="padding:0.3rem 0.6rem;font-size:0.82rem;" data-view-student="' + origIdx + '" type="button">👁 Xem bài làm</button></td>' +
               "</tr>"
             );
           })
           .join("");
 
         return (
-          '<section class="panel">' +
+          '<section id="live-results-panel" class="panel">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">' +
           '<h2 style="margin:0;">📊 Kết quả Live: ' + escapeHtml(res.tieuDe) + " (" + res.submissionCount + " bài nộp)</h2>" +
+          '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">' +
+          '<button id="btn-toggle-autorefresh" class="btn ' + (state.autoRefresh ? "btn-accent" : "btn-outline") + '" type="button">' +
+          (state.autoRefresh ? "⏸ Đang tự cập nhật (15s)" : "▶ Tự cập nhật mỗi 15s") +
+          "</button>" +
           '<button id="btn-reload-res" class="btn btn-primary" type="button">🔄 Cập nhật kết quả</button>' +
+          "</div>" +
           "</div>" +
           '<h3 style="margin:0.9rem 0 0.4rem;">Câu sai nhiều nhất (bấm vào từng dòng để chiếu lên TV sửa bài)</h3>' +
           (barsHtml || '<p style="color:#475569;">Chưa có học viên nộp bài.</p>') +
-          '<h3 style="margin:1rem 0 0.35rem;">Bảng điểm học viên</h3>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin:1rem 0 0.35rem;">' +
+          '<h3 style="margin:0;">Bảng điểm học viên (' + displayStudents.length + "/" + (res.students || []).length + ")</h3>" +
+          '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">' +
+          '<select id="sel-score-sort" style="padding:0.35rem 0.55rem;font-size:0.86rem;">' +
+          '<option value="default">Thứ tự nộp bài</option>' +
+          '<option value="asc">Điểm thấp → cao</option>' +
+          '<option value="desc">Điểm cao → thấp</option>' +
+          "</select>" +
+          '<label style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.86rem;font-weight:600;cursor:pointer;">' +
+          '<input id="chk-weak-only" type="checkbox"' + (state.filterWeakOnly ? " checked" : "") + " /> Chỉ hiện &lt; 60%</label>" +
+          "</div>" +
+          "</div>" +
           '<div class="table-wrap"><table>' +
-          "<thead><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>ID câu sai</th><th>Thời gian</th></tr></thead>" +
-          "<tbody>" + (studentRows || '<tr><td colspan="5" style="text-align:center;color:#475569;">Chưa có bài nộp.</td></tr>') + "</tbody>" +
+          "<thead><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>ID câu sai</th><th>Thời gian</th><th>Chi tiết</th></tr></thead>" +
+          "<tbody>" + (studentRows || '<tr><td colspan="6" style="text-align:center;color:#475569;">Không có bài nộp phù hợp bộ lọc.</td></tr>') + "</tbody>" +
           "</table></div>" +
           "</section>"
         );
@@ -1214,17 +1575,22 @@
         render();
       }
 
-      async function loadExamResults(maDe) {
+      async function loadExamResults(maDe, silent) {
         try {
           const res = await apiPost({ action: "getExamResults", pin: state.teacherPin, maDe });
           if (res.ok) {
             state.selectedResult = res;
+            syncAutoRefresh();
             render();
-          } else {
+            if (!silent) {
+              const panel = document.getElementById("live-results-panel");
+              if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else if (!silent) {
             alert(res.error);
           }
         } catch (err) {
-          alert(err.message);
+          if (!silent) alert(err.message);
         }
       }
 
@@ -1290,11 +1656,13 @@
       // Global events
       tabStudent.addEventListener("click", function () {
         state.tab = "student";
+        stopAutoRefresh();
         if (state.user && !state.currentExam) loadActiveExams();
         else render();
       });
       tabTeacher.addEventListener("click", function () {
         state.tab = "teacher";
+        syncAutoRefresh();
         render();
       });
 
@@ -1354,6 +1722,160 @@
           const numMatch = tvModalBody.textContent.match(/Câu (\d+)/);
           renderTvModal(numMatch ? numMatch[1] : 1);
         }
+      });
+
+      // Global QR Generator (pure JS, offline-first)
+      const QRGen = (function () {
+        const EXP = new Array(512), LOG = new Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+        const rsGenPoly = (ecLen) => {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) { next[j] ^= poly[j]; next[j + 1] ^= gfMul(poly[j], EXP[i]); }
+            poly = next;
+          }
+          return poly;
+        };
+        const rsEncode = (data, ecLen) => {
+          const gen = rsGenPoly(ecLen), res = new Array(ecLen).fill(0);
+          for (let i = 0; i < data.length; i++) {
+            const factor = data[i] ^ res[0]; res.shift(); res.push(0);
+            if (factor !== 0) for (let j = 0; j < ecLen; j++) res[j] ^= gfMul(gen[j + 1], factor);
+          }
+          return res;
+        };
+        const VER_INFO = [
+          null,
+          { cap: 17, total: 19, ec: 7, blocks: [19], align: [] },
+          { cap: 32, total: 34, ec: 10, blocks: [34], align: [6, 18] },
+          { cap: 53, total: 55, ec: 15, blocks: [55], align: [6, 22] },
+          { cap: 78, total: 80, ec: 20, blocks: [80], align: [6, 26] },
+          { cap: 106, total: 108, ec: 26, blocks: [108], align: [6, 30] },
+          { cap: 134, total: 136, ec: 18, blocks: [68, 68], align: [6, 34] },
+          { cap: 154, total: 156, ec: 20, blocks: [78, 78], align: [6, 22, 38] },
+          { cap: 192, total: 194, ec: 24, blocks: [97, 97], align: [6, 24, 42] },
+          { cap: 230, total: 232, ec: 30, blocks: [116, 116], align: [6, 26, 46] },
+          { cap: 271, total: 274, ec: 18, blocks: [68, 68, 69, 69], align: [6, 28, 50] }
+        ];
+        function buildMatrix(text) {
+          const bytes = Array.from(new TextEncoder().encode(text));
+          let ver = 1;
+          while (ver < VER_INFO.length && bytes.length > VER_INFO[ver].cap) ver++;
+          if (ver >= VER_INFO.length) ver = VER_INFO.length - 1;
+          const info = VER_INFO[ver], bits = [];
+          const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+          pushBits(0b0100, 4); pushBits(bytes.length, ver >= 10 ? 16 : 8);
+          for (const b of bytes.slice(0, info.cap)) pushBits(b, 8);
+          pushBits(0, Math.min(4, info.total * 8 - bits.length));
+          while (bits.length % 8 !== 0) bits.push(0);
+          const data = [];
+          for (let i = 0; i < bits.length; i += 8) { let byte = 0; for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j]; data.push(byte); }
+          const padBytes = [0xec, 0x11]; let pIdx = 0;
+          while (data.length < info.total) { data.push(padBytes[pIdx % 2]); pIdx++; }
+          const dataBlocks = [], ecBlocks = []; let offset = 0;
+          for (const bLen of info.blocks) { const chunk = data.slice(offset, offset + bLen); offset += bLen; dataBlocks.push(chunk); ecBlocks.push(rsEncode(chunk, info.ec)); }
+          const codewords = [], maxDataLen = Math.max(...info.blocks);
+          for (let i = 0; i < maxDataLen; i++) for (const blk of dataBlocks) if (i < blk.length) codewords.push(blk[i]);
+          for (let i = 0; i < info.ec; i++) for (const blk of ecBlocks) codewords.push(blk[i]);
+          const size = ver * 4 + 17;
+          const mat = Array.from({ length: size }, () => new Array(size).fill(null));
+          const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+          const setMod = (r, c, val, isRes = true) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = val; if (isRes) reserved[r][c] = true; } };
+          const drawFinder = (r0, c0) => {
+            for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setMod(r0 + r, c0 + c, inBox && (onBorder || inCenter) ? 1 : 0);
+            }
+          };
+          drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+          for (let i = 8; i < size - 8; i++) { setMod(6, i, i % 2 === 0 ? 1 : 0); setMod(i, 6, i % 2 === 0 ? 1 : 0); }
+          setMod(size - 8, 8, 1);
+          if (info.align.length > 0) for (const r of info.align) for (const c of info.align) {
+            if (reserved[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0) ? 1 : 0);
+          }
+          for (let i = 0; i < 15; i++) {
+            if (i < 6) { reserved[8][i] = true; reserved[i][8] = true; }
+            else if (i === 6) { reserved[8][7] = true; reserved[7][8] = true; }
+            else if (i === 7) reserved[8][8] = true;
+            if (i < 8) { reserved[8][size - 1 - i] = true; if (i < 7) reserved[size - 1 - i][8] = true; }
+          }
+          const dataBits = [];
+          for (const cw of codewords) for (let b = 7; b >= 0; b--) dataBits.push((cw >> b) & 1);
+          let bitIdx = 0, dir = -1;
+          for (let col = size - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            for (let i = 0; i < size; i++) {
+              const r = dir === -1 ? size - 1 - i : i;
+              for (let cOffset = 0; cOffset < 2; cOffset++) {
+                const c = col - cOffset;
+                if (!reserved[r][c]) {
+                  const bit = bitIdx < dataBits.length ? dataBits[bitIdx++] : 0;
+                  mat[r][c] = (r + c) % 2 === 0 ? bit ^ 1 : bit;
+                }
+              }
+            }
+            dir *= -1;
+          }
+          const fmtBits = 0b111011111000100;
+          const getFmt = (i) => (fmtBits >> (14 - i)) & 1;
+          for (let i = 0; i < 6; i++) { mat[8][i] = getFmt(i); mat[size - 1 - i][8] = getFmt(i); }
+          mat[8][7] = getFmt(6); mat[size - 7][8] = getFmt(6); mat[8][8] = getFmt(7); mat[8][size - 8] = getFmt(7);
+          mat[7][8] = getFmt(8); mat[8][size - 7] = getFmt(8);
+          for (let i = 9; i < 15; i++) { mat[14 - i][8] = getFmt(i); mat[8][size - 15 + i] = getFmt(i); }
+          return mat;
+        }
+        function drawToCanvas(canvas, text) {
+          const mat = buildMatrix(text), n = mat.length, quiet = 2;
+          const scale = Math.floor(canvas.width / (n + quiet * 2));
+          const size = (n + quiet * 2) * scale;
+          const offset = Math.floor((canvas.width - size) / 2);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f172a";
+          for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (mat[r][c]) ctx.fillRect(offset + (c + quiet) * scale, offset + (r + quiet) * scale, scale, scale);
+        }
+        return { drawToCanvas };
+      })();
+
+      const qrModal = document.getElementById("qr-modal");
+      const qrCanvas = document.getElementById("qr-canvas");
+      const qrUrlPreview = document.getElementById("qr-url-preview");
+      const qrFileConfig = document.getElementById("qr-file-config");
+      const inputQrUrl = document.getElementById("input-qr-url");
+
+      function getQrTargetUrl() {
+        if (window.location.protocol === "file:") {
+          return localStorage.getItem("eps_kt_online_url") || "https://sosoku321.github.io/eps-phuong-han/kiem-tra.html";
+        }
+        return window.location.href.split("#")[0];
+      }
+
+      function openQrModal() {
+        const url = getQrTargetUrl();
+        qrUrlPreview.textContent = url;
+        qrFileConfig.style.display = window.location.protocol === "file:" ? "block" : "none";
+        inputQrUrl.value = url;
+        QRGen.drawToCanvas(qrCanvas, url);
+        qrModal.classList.remove("hidden");
+      }
+
+      function closeQrModal() { qrModal.classList.add("hidden"); }
+
+      document.getElementById("btn-open-qr").addEventListener("click", openQrModal);
+      document.getElementById("btn-close-qr").addEventListener("click", closeQrModal);
+      document.getElementById("qr-backdrop").addEventListener("click", closeQrModal);
+      document.getElementById("btn-save-qr-url").addEventListener("click", function () {
+        const val = inputQrUrl.value.trim();
+        if (!val) return;
+        localStorage.setItem("eps_kt_online_url", val);
+        openQrModal();
       });
 
       // Init

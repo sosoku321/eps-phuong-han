@@ -225,6 +225,8 @@
       font-size: 0.88rem;
       font-weight: 700;
       color: var(--text-muted);
+      max-width: 100%;
+      min-width: 0;
     }
 
     select,
@@ -237,6 +239,8 @@
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
+      max-width: 100%;
+      min-width: 0;
     }
 
     .search-input {
@@ -573,7 +577,18 @@
       .stage-card {
         padding: 1.05rem;
       }
-      .pair-select {
+      .filter-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-group {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+      }
+      .filter-group select,
+      .pair-select,
+      .search-input {
         max-width: 100%;
         width: 100%;
       }

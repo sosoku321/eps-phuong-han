@@ -204,7 +204,8 @@
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
-      max-width: 240px;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .options-col {
@@ -639,6 +640,16 @@
       }
       .q-card {
         padding: 1rem;
+      }
+      .range-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .range-row label,
+      .range-row select {
+        display: block;
+        width: 100%;
+        max-width: 100%;
       }
     }
   </style>

@@ -248,6 +248,28 @@ function todayVN() {
   return Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
 }
 
+function formatDateVN(val) {
+  if (!val) return "";
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, "Asia/Ho_Chi_Minh", "dd/MM/yyyy");
+  }
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return iso[3] + "/" + iso[2] + "/" + iso[1];
+  return s;
+}
+
+function formatDateTimeVN(val) {
+  if (!val) return "";
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+  }
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (iso) return iso[3] + "/" + iso[2] + "/" + iso[1] + " " + iso[4] + ":" + iso[5];
+  return s;
+}
+
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -260,6 +282,9 @@ function doGet(e) {
     }
     if (action === "getActiveExams") {
       return jsonOut(handleGetActiveExams());
+    }
+    if (action === "getExamStatus") {
+      return jsonOut(handleGetExamStatus(e.parameter.maDe || ""));
     }
     if (action === "listExams") {
       return jsonOut(handleListExams(e.parameter.pin || ""));
@@ -421,6 +446,7 @@ function handleSetExamStatus(body) {
   }
   const maDe = String(body.maDe || "").trim();
   const status = body.status === "Mở" ? "Mở" : "Đóng";
+  const forceCollect = Boolean(body.forceCollect);
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(SHEETS.EXAMS);
@@ -429,10 +455,44 @@ function handleSetExamStatus(body) {
   for (let i = 0; i < rows.length; i++) {
     if (String(rows[i][0] || "").trim() === maDe) {
       sh.getRange(i + 2, 4).setValue(status);
-      return { ok: true, maDe, status };
+      // When collecting papers from the whole class, grant a 90s grace window so auto-submissions succeed
+      let graceUntil = 0;
+      try {
+        const parsed = JSON.parse(String(rows[i][4] || "{}"));
+        if (status === "Đóng" && forceCollect) {
+          graceUntil = Date.now() + 90 * 1000;
+          parsed.graceUntil = graceUntil;
+          parsed.forceClosedAt = Date.now();
+        } else if (status === "Mở") {
+          delete parsed.graceUntil;
+          delete parsed.forceClosedAt;
+        }
+        sh.getRange(i + 2, 5).setValue(JSON.stringify(parsed));
+      } catch (_) {}
+      return { ok: true, maDe, status, graceUntil };
     }
   }
   return { ok: false, error: "Không tìm thấy mã đề: " + maDe };
+}
+
+function handleGetExamStatus(maDe) {
+  const code = String(maDe || "").trim();
+  if (!code) return { ok: false, error: "Thiếu mã đề." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.EXAMS);
+  const rows = getRows(sh);
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || "").trim() === code) {
+      const status = String(rows[i][3] || "").trim();
+      let forceClosed = false;
+      try {
+        const parsed = JSON.parse(String(rows[i][4] || "{}"));
+        forceClosed = Boolean(parsed.forceClosedAt);
+      } catch (_) {}
+      return { ok: true, maDe: code, status, forceClosed };
+    }
+  }
+  return { ok: false, error: "Không tìm thấy mã đề: " + code };
 }
 
 function handleGetActiveExams() {
@@ -446,7 +506,7 @@ function handleGetActiveExams() {
       try {
         exams.push({
           maDe: String(r[0]),
-          ngay: String(r[1]),
+          ngay: formatDateVN(r[1]),
           tieuDe: String(r[2]),
           status: String(r[3]),
           data: JSON.parse(String(r[4]))
@@ -474,11 +534,11 @@ function handleListExams(pin) {
     } catch (_) {}
     exams.push({
       maDe: String(r[0]),
-      ngay: String(r[1]),
+      ngay: formatDateVN(r[1]),
       tieuDe: String(r[2]),
       status: String(r[3]),
       questionCount: qCount,
-      createdAt: String(r[5] || "")
+      createdAt: formatDateTimeVN(r[5] || "")
     });
   }
   return { ok: true, exams };
@@ -523,11 +583,38 @@ function handleSubmitExam(body) {
     }
   }
   if (!examRow) return { ok: false, error: "Không tìm thấy đề thi: " + maDe };
-  if (String(examRow[3] || "").trim() !== "Mở") {
+  const examData = JSON.parse(String(examRow[4]));
+  const examStatus = String(examRow[3] || "").trim();
+  const inGraceWindow = Boolean(examData.graceUntil && Date.now() <= Number(examData.graceUntil));
+  if (examStatus !== "Mở" && !inGraceWindow) {
     return { ok: false, error: "Đề thi này đã được giáo viên đóng lại." };
   }
 
-  const examData = JSON.parse(String(examRow[4]));
+  // Optional single-attempt rule: block duplicate submission for same User_ID + Ma_De
+  if (examData.singleAttempt) {
+    for (let k = 0; k < subRows.length; k++) {
+      const existingUid = String(subRows[k][2] || "").trim();
+      const existingMaDe = String(subRows[k][6] || "").trim();
+      if (existingUid === userId && existingMaDe === maDe) {
+        return {
+          ok: false,
+          alreadySubmitted: true,
+          score: Number(subRows[k][7]) || 0,
+          total: Number(subRows[k][8]) || 0,
+          percent: Number(subRows[k][9]) || 0,
+          error:
+            "Bạn đã nộp đề này rồi (Điểm lần đầu: " +
+            (Number(subRows[k][7]) || 0) +
+            "/" +
+            (Number(subRows[k][8]) || 0) +
+            " — " +
+            (Number(subRows[k][9]) || 0) +
+            "%). Giáo viên chỉ cho phép nộp 1 lần/đề."
+        };
+      }
+    }
+  }
+
   const questions = Array.isArray(examData.questions) ? examData.questions : [];
   let score = 0;
   const wrongIds = [];
@@ -543,6 +630,9 @@ function handleSubmitExam(body) {
   const total = questions.length;
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
 
+  // Prefix with leading apostrophe so Google Sheets stores text (never auto-parses "2,3,4" into a Date!)
+  const wrongIdsText = wrongIds.length ? "'" + wrongIds.join(", ") : "";
+
   shSubs.appendRow([
     reqId,
     nowVN(),
@@ -554,7 +644,7 @@ function handleSubmitExam(body) {
     score,
     total,
     pct,
-    wrongIds.join(","),
+    wrongIdsText,
     JSON.stringify(answers)
   ]);
 
@@ -591,9 +681,19 @@ function handleGetExamResults(pin, maDe) {
     return String(r[6] || "").trim() === maDe;
   });
 
+  const questions = Array.isArray(examData.questions) ? examData.questions : [];
   const students = subRows.map(function (r) {
+    let ansObj = {};
+    try { ansObj = JSON.parse(String(r[11] || "{}")); } catch (_) {}
+    // Recompute wrong IDs cleanly from answers JSON so even legacy Date-corrupted cells display properly
+    const computedWrong = [];
+    questions.forEach(function (q, idx) {
+      if (Number(ansObj[String(idx)]) !== Number(q.correctIndex)) {
+        computedWrong.push(q.id !== undefined ? q.id : idx + 1);
+      }
+    });
     return {
-      time: String(r[1]),
+      time: formatDateTimeVN(r[1]),
       userId: String(r[2]),
       username: String(r[3]),
       hoTen: String(r[4]),
@@ -601,12 +701,12 @@ function handleGetExamResults(pin, maDe) {
       score: Number(r[7]) || 0,
       total: Number(r[8]) || 0,
       percent: Number(r[9]) || 0,
-      wrongIds: String(r[10] || "")
+      wrongIds: computedWrong.join(", "),
+      answers: ansObj
     };
   });
 
   // Count how many students got each question wrong
-  const questions = Array.isArray(examData.questions) ? examData.questions : [];
   const wrongCounts = questions.map(function (q, idx) {
     return {
       idx,

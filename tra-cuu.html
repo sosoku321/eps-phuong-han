@@ -303,6 +303,8 @@
       font-size: 0.88rem;
       color: var(--text-muted);
       font-weight: 700;
+      max-width: 100%;
+      min-width: 0;
     }
 
     select {
@@ -314,6 +316,8 @@
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
+      max-width: 100%;
+      min-width: 0;
     }
 
     .checkbox-label {
@@ -661,6 +665,20 @@
       .topbar-inner {
         flex-direction: column;
         align-items: flex-start;
+      }
+      .filter-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+      }
+      .filter-group select {
+        width: 100%;
+        max-width: 100%;
       }
     }
   </style>
